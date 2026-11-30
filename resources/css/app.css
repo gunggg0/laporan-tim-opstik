@@ -1,0 +1,565 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Outfit', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+    --opstik-maroon: #6B0F1A;
+    --opstik-maroon-mid: #8C1B3A;
+    --opstik-maroon-deep: #420B21;
+    --opstik-maroon-hover: #520B13;
+    --opstik-maroon-soft: #F9EFF2;
+    --opstik-maroon-tint: #F3DFE5;
+    --opstik-maroon-border: #A82443;
+    --opstik-obsidian: #14101A;
+    --opstik-obsidian-soft: #1E1928;
+    --opstik-surface: #FFFFFF;
+    --opstik-surface-muted: #F6F4F8;
+    --opstik-hairline: #E6E0EB;
+    --opstik-text: #14101A;
+    --opstik-text-muted: #5C546A;
+    --opstik-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+    --opstik-maroon: #8C1B3A;
+    --opstik-maroon-hover: #A82443;
+    --opstik-maroon-soft: rgba(140, 27, 58, 0.18);
+    --opstik-maroon-tint: rgba(140, 27, 58, 0.28);
+    --opstik-maroon-border: #C43A5B;
+    --opstik-surface: #14111D;
+    --opstik-surface-muted: #0A0810;
+    --opstik-hairline: #272136;
+    --opstik-text: #F3EFF7;
+    --opstik-text-muted: #A69FB5;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    html, body {
+        font-family: var(--font-sans);
+        color: var(--opstik-text);
+        background-color: #F4EEF4;
+        background-image:
+            radial-gradient(circle at 12% 8%, rgba(140, 27, 58, 0.12), transparent 44%),
+            radial-gradient(circle at 88% 12%, rgba(114, 72, 158, 0.11), transparent 46%),
+            radial-gradient(circle at 52% 94%, rgba(107, 15, 26, 0.08), transparent 48%),
+            linear-gradient(145deg, #FBF8FB 0%, #F4ECF2 48%, #ECE6F4 100%);
+        background-attachment: fixed;
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 350ms var(--opstik-ease), color 350ms var(--opstik-ease);
+    }
+
+    html.dark,
+    html.dark body {
+        background-color: #09070F;
+        background-image:
+            radial-gradient(circle at 14% 10%, rgba(152, 30, 66, 0.28), transparent 46%),
+            radial-gradient(circle at 86% 18%, rgba(92, 54, 146, 0.24), transparent 48%),
+            radial-gradient(circle at 50% 92%, rgba(84, 15, 42, 0.26), transparent 52%),
+            linear-gradient(145deg, #09070F 0%, #130D1C 52%, #1A0D19 100%);
+    }
+
+    h1, h2, h3, .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.015em;
+    }
+}
+
+/* Planetarium & Vinyl-Lounge Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(230, 224, 235, 0.5);
+}
+
+html.dark ::-webkit-scrollbar-track {
+    background: #100D18;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #C9BFD4;
+    border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: #332B47;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #8C1B3A;
+}
+
+/* Signature Maroon Gradient Utility */
+.opstik-maroon-gradient {
+    background: linear-gradient(135deg, #6B0F1A 0%, #8C1B3A 55%, #420B21 100%);
+}
+
+/* Elevated Soft Cards */
+.opstik-card {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.97) 0%, rgba(250, 245, 250, 0.93) 100%);
+    border: 1px solid var(--opstik-hairline);
+    border-radius: 1.15rem;
+    box-shadow: 0 12px 32px -18px rgba(20, 16, 26, 0.16);
+    transition: background 350ms var(--opstik-ease), border-color 350ms var(--opstik-ease), box-shadow 350ms var(--opstik-ease);
+}
+
+html.dark .opstik-card {
+    background: linear-gradient(160deg, rgba(24, 19, 36, 0.95) 0%, rgba(17, 13, 26, 0.97) 100%);
+    box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.74);
+}
+
+/* Touch-Friendly Inputs */
+.opstik-input {
+    width: 100%;
+    min-height: 2.625rem;
+    background-color: #FFFFFF;
+    border: 1px solid #DDD5E4;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.875rem;
+    line-height: 1.3rem;
+    color: #14101A;
+    transition: border-color 300ms var(--opstik-ease), box-shadow 300ms var(--opstik-ease), background-color 300ms var(--opstik-ease), color 300ms var(--opstik-ease);
+}
+
+html.dark .opstik-input {
+    background-color: #1A1626;
+    border-color: #2E2740;
+    color: #F3EFF7;
+}
+
+html.dark .opstik-input::placeholder {
+    color: #7D7491;
+}
+
+html.dark .opstik-input option {
+    background-color: #14111D;
+    color: #F3EFF7;
+}
+
+select.opstik-input,
+input.opstik-input {
+    height: 2.625rem;
+}
+
+textarea.opstik-input {
+    height: auto;
+}
+
+.opstik-input:focus {
+    outline: none;
+    border-color: #8C1B3A;
+    box-shadow: 0 0 0 3px rgba(140, 27, 58, 0.16);
+}
+
+html.dark .opstik-input:focus {
+    border-color: #C43A5B;
+    box-shadow: 0 0 0 3px rgba(196, 58, 91, 0.22);
+}
+
+/* Touch-Friendly Pill / Rounded Buttons */
+.opstik-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.625rem;
+    background: linear-gradient(135deg, #6B0F1A 0%, #8C1B3A 60%, #420B21 100%);
+    color: #FFFFFF;
+    border: 1px solid rgba(140, 27, 58, 0.75);
+    border-radius: 0.75rem;
+    padding: 0.55rem 1.05rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    box-shadow: 0 8px 18px -10px rgba(107, 15, 26, 0.65);
+    transition: transform 300ms var(--opstik-ease), box-shadow 300ms var(--opstik-ease), filter 300ms var(--opstik-ease);
+    cursor: pointer;
+}
+
+.opstik-btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px -10px rgba(140, 27, 58, 0.7);
+}
+
+.opstik-btn-primary:active {
+    transform: translateY(0) scale(0.985);
+}
+
+.opstik-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.opstik-btn-obsidian {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.625rem;
+    background: linear-gradient(135deg, #1B1626 0%, #0E0B15 100%);
+    color: #FFFFFF;
+    border: 1px solid #2D253E;
+    border-radius: 0.75rem;
+    padding: 0.55rem 1.05rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: transform 300ms var(--opstik-ease), background-color 300ms var(--opstik-ease), border-color 300ms var(--opstik-ease);
+    cursor: pointer;
+}
+
+.opstik-btn-obsidian:hover {
+    background: linear-gradient(135deg, #2A223B 0%, #171222 100%);
+    border-color: #493D63;
+    transform: translateY(-1px);
+}
+
+html.dark .opstik-btn-obsidian {
+    background: linear-gradient(135deg, #261F36 0%, #191426 100%);
+    border-color: #3B3054;
+}
+
+.opstik-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.625rem;
+    background-color: #FFFFFF;
+    color: #1E1928;
+    border: 1px solid #DDD5E4;
+    border-radius: 0.75rem;
+    padding: 0.55rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color 300ms var(--opstik-ease), border-color 300ms var(--opstik-ease), color 300ms var(--opstik-ease), transform 300ms var(--opstik-ease);
+    cursor: pointer;
+}
+
+.opstik-btn-outline:hover {
+    background-color: #F6F4F8;
+    border-color: #8C1B3A;
+    color: #6B0F1A;
+    transform: translateY(-1px);
+}
+
+html.dark .opstik-btn-outline {
+    background-color: #1A1626;
+    color: #EAE4F2;
+    border-color: #2E2740;
+}
+
+html.dark .opstik-btn-outline:hover {
+    background-color: #241E34;
+    border-color: #C43A5B;
+    color: #F9D5DF;
+}
+
+/* Smooth Animated Pop-Up Modals */
+.opstik-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: rgba(10, 8, 16, 0.58);
+    backdrop-filter: blur(0px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 320ms var(--opstik-ease), visibility 320ms var(--opstik-ease), backdrop-filter 320ms var(--opstik-ease);
+}
+
+.opstik-modal.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    backdrop-filter: blur(8px);
+}
+
+.opstik-modal-panel {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid #E6E0EB;
+    border-radius: 1.25rem;
+    box-shadow: 0 28px 65px -20px rgba(10, 8, 16, 0.48);
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+    transition: transform 350ms var(--opstik-ease), opacity 300ms var(--opstik-ease), background-color 350ms var(--opstik-ease);
+}
+
+html.dark .opstik-modal-panel {
+    background-color: #161321;
+    border-color: #2E2740;
+}
+
+.opstik-modal-panel .opstik-input {
+    background-color: #FFFFFF;
+}
+
+html.dark .opstik-modal-panel .opstik-input {
+    background-color: #1F1A2E;
+}
+
+.opstik-modal.is-open .opstik-modal-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* Smooth Notification Toast */
+.opstik-toast {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 80;
+    max-width: 24rem;
+    border-radius: 1rem;
+    padding: 0.85rem 1.1rem;
+    box-shadow: 0 20px 40px -15px rgba(10, 8, 16, 0.45);
+    transform: translateY(16px) scale(0.96);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 350ms var(--opstik-ease), opacity 300ms var(--opstik-ease);
+}
+
+.opstik-toast.is-visible {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* FullCalendar Planetarium Maroon / Dark & Light Theme Overrides */
+.opstik-fc {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.opstik-fc .fc {
+    font-family: var(--font-sans);
+    --fc-border-color: rgba(212, 200, 224, 0.48);
+    --fc-page-bg-color: transparent;
+    --fc-neutral-bg-color: rgba(246, 244, 248, 0.65);
+    --fc-today-bg-color: rgba(140, 27, 58, 0.08);
+    --fc-event-border-color: transparent;
+}
+
+.opstik-fc .fc .fc-view-harness {
+    border-radius: 1.25rem;
+    overflow: hidden;
+    border: 1px solid rgba(212, 200, 224, 0.65);
+    background: rgba(255, 255, 255, 0.72);
+}
+
+html.dark .opstik-fc .fc .fc-view-harness {
+    border-color: rgba(65, 52, 88, 0.65);
+    background: rgba(16, 12, 25, 0.72);
+}
+
+.opstik-fc .fc .fc-scrollgrid {
+    border: none !important;
+    border-radius: 1.25rem;
+}
+
+.opstik-fc .fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+html.dark .opstik-fc .fc {
+    --fc-border-color: rgba(65, 52, 88, 0.45);
+    --fc-page-bg-color: transparent;
+    --fc-neutral-bg-color: rgba(27, 23, 40, 0.7);
+    --fc-today-bg-color: rgba(140, 27, 58, 0.18);
+    --fc-list-event-hover-bg-color: #1E192C;
+    color: #F3EFF7;
+}
+
+.opstik-fc .fc .fc-toolbar-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--opstik-text);
+}
+
+@media (max-width: 640px) {
+    .opstik-fc .fc .fc-toolbar-title {
+        font-size: 0.98rem;
+    }
+    .opstik-fc .fc .fc-button-primary {
+        padding: 0.35rem 0.6rem !important;
+        font-size: 0.74rem !important;
+    }
+}
+
+.opstik-fc .fc .fc-button-primary {
+    background-color: #FFFFFF;
+    border: 1px solid #DDD5E4;
+    color: #1E1928;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.48rem 0.85rem;
+    border-radius: 0.75rem;
+    box-shadow: none !important;
+    text-transform: capitalize;
+    transition: all 300ms var(--opstik-ease);
+}
+
+html.dark .opstik-fc .fc .fc-button-primary {
+    background-color: #1A1626;
+    border-color: #2E2740;
+    color: #EAE4F2;
+}
+
+.opstik-fc .fc .fc-button-primary:hover {
+    background-color: #F6F4F8;
+    border-color: #8C1B3A;
+    color: #6B0F1A;
+}
+
+html.dark .opstik-fc .fc .fc-button-primary:hover {
+    background-color: #251F36;
+    border-color: #C43A5B;
+    color: #FFFFFF;
+}
+
+.opstik-fc .fc .fc-button-primary:not(:disabled).fc-button-active,
+.opstik-fc .fc .fc-button-primary:not(:disabled):active {
+    background: linear-gradient(135deg, #6B0F1A 0%, #8C1B3A 60%, #420B21 100%);
+    border-color: #8C1B3A;
+    color: #FFFFFF;
+}
+
+.opstik-fc .fc .fc-col-header-cell {
+    background: linear-gradient(135deg, #1E162B 0%, #2D1629 100%);
+    padding: 0.65rem 0;
+}
+
+html.dark .opstik-fc .fc .fc-col-header-cell {
+    background: linear-gradient(135deg, #1E172E 0%, #2E152B 100%);
+}
+
+.opstik-fc .fc .fc-col-header-cell-cushion {
+    color: #F3EFF7;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.opstik-fc .fc .fc-daygrid-day-frame {
+    border-radius: 0.85rem;
+    margin: 2px;
+    padding: 2px;
+    transition: background-color 260ms var(--opstik-ease), transform 260ms var(--opstik-ease);
+}
+
+.opstik-fc .fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
+    background-color: rgba(140, 27, 58, 0.06);
+}
+
+html.dark .opstik-fc .fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
+    background-color: rgba(196, 58, 91, 0.12);
+}
+
+.opstik-fc .fc .fc-daygrid-day-number {
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--opstik-text-muted);
+    text-decoration: none;
+    padding: 0.35rem 0.55rem;
+}
+
+.opstik-fc .fc .fc-day-today .fc-daygrid-day-number {
+    background: linear-gradient(135deg, #6B0F1A, #8C1B3A);
+    color: #FFFFFF;
+    border-radius: 9999px;
+    margin: 0.2rem;
+    padding: 0.2rem 0.58rem;
+    box-shadow: 0 4px 10px -4px rgba(107, 15, 26, 0.6);
+}
+
+.opstik-fc .fc .fc-daygrid-event {
+    border-radius: 0.7rem;
+    margin: 2px 4px;
+    padding: 3px 8px;
+    font-size: 0.74rem;
+    cursor: pointer;
+    box-shadow: 0 3px 10px -5px rgba(10, 8, 16, 0.35);
+    transition: transform 250ms var(--opstik-ease), filter 250ms var(--opstik-ease);
+}
+
+.opstik-fc .fc .fc-daygrid-event:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+}
+
+.opstik-fc .fc .fc-daygrid-day.opstik-day-selected {
+    background-color: transparent !important;
+}
+
+.opstik-fc .fc .fc-daygrid-day.opstik-day-selected .fc-daygrid-day-frame {
+    background-color: rgba(140, 27, 58, 0.11) !important;
+    box-shadow: inset 0 0 0 2px #8C1B3A;
+}
+
+html.dark .opstik-fc .fc .fc-daygrid-day.opstik-day-selected .fc-daygrid-day-frame {
+    background-color: rgba(140, 27, 58, 0.26) !important;
+    box-shadow: inset 0 0 0 2px #C43A5B;
+}
+
+html.dark .opstik-fc .fc .fc-scrollgrid,
+html.dark .opstik-fc .fc td,
+html.dark .opstik-fc .fc th {
+    border-color: #272136;
+}
+
+html.dark .opstik-fc .fc .fc-timegrid-axis-cushion,
+html.dark .opstik-fc .fc .fc-timegrid-slot-label-cushion {
+    color: #A69FB5;
+}
+
+@media print {
+    html, body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #000000 !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .print-only-container {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+    }
+    .print-break-inside-avoid {
+        break-inside: avoid;
+    }
+}
