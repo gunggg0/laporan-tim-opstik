@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Agenda;
+use App\Services\MasterDataService;
 use App\Services\ReportUploadService;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,7 +40,7 @@ class StoreAgendaRequest extends FormRequest
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'lokasi' => ['nullable', 'string', 'max:255'],
             'lokasi_detail' => ['nullable', 'string'],
-            'jenis_rhk' => ['nullable', 'string', Rule::in(config('opstik.jenis_rhk', ['Supporting', 'Troubleshooting', 'Relayout Jaringan']))],
+            'jenis_rhk' => ['nullable', 'string', Rule::in(MasterDataService::options('jenis_rhk'))],
             'pic' => ['nullable', 'string', 'max:255'],
             'tim' => ['nullable', 'array'],
             'tim.*' => ['string'],

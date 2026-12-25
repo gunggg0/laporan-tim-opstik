@@ -2,10 +2,10 @@
 
 @section('title', 'History & Preview')
 @section('page-title', 'History & Live Preview Laporan')
-@section('page-subtitle', 'Telusuri riwayat laporan tim maupun catatan private Anda dengan pratinjau instan')
 
 @section('content')
 @php
+    $authUser = auth()->user();
     $currentScope = $filters['scope'] ?? 'all';
     $scopeTabs = [
         'all' => ['label' => 'Semua', 'count' => $counts['all'] ?? 0],
@@ -14,7 +14,7 @@
         'private' => ['label' => 'Private Saya', 'count' => $counts['private'] ?? 0],
     ];
 
-    $previewItems = $laporans->map(function ($lap) {
+    $previewItems = $laporans->map(function ($lap) use ($authUser) {
         $evidenceUrls = collect(is_array($lap->evidence) ? $lap->evidence : [])->map(function ($path) {
             return \App\Services\ReportUploadService::resolvePublicUrl($path);
         })->filter()->values()->all();
@@ -33,9 +33,10 @@
             'uraian_lines' => $lap->uraianLines(),
             'evidence' => $evidenceUrls,
             'owner' => $lap->user?->displayName() ?? $lap->user?->username ?? '-',
-            'preview_url' => route('laporan.preview', ['id' => $lap->id]),
-            'download_url' => auth()->user()?->can('download', $lap) ? route('laporan.download', ['id' => $lap->id]) : null,
-            'edit_url' => auth()->user()?->can('update', $lap) ? route('laporan.edit', $lap) : null,
+            'preview_url' => route('laporan.preview', ['id' => $lap->id], false),
+            'download_url' => $authUser?->can('download', $lap) ? route('laporan.download', ['id' => $lap->id], false) : null,
+            'edit_url' => $authUser?->can('update', $lap) ? route('laporan.edit', $lap, false) : null,
+            'duplicate_url' => $authUser && !$authUser->isPimpinan() ? route('laporan.duplicate', $lap, false) : null,
         ];
     })->keyBy('id');
 @endphp
@@ -44,12 +45,12 @@
     <!-- Scope Tabs & Filter Row -->
     <div class="opstik-card p-4 sm:p-5">
         <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
-            <div class="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#F6F4F8] dark:bg-[#191525] border border-[#E6E0EB] dark:border-[#2E2740] shrink-0">
+            <div class="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#F6F4F8] dark:bg-[#171C31] border border-[#E6E0EB] dark:border-[#2F385C] shrink-0">
                 @foreach ($scopeTabs as $key => $tab)
                     <a href="{{ route('laporan.history', array_merge(request()->except('page'), ['scope' => $key])) }}"
-                       class="min-h-[38px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-300 {{ $currentScope === $key ? 'opstik-maroon-gradient text-white shadow-sm' : 'text-[#5C546A] dark:text-[#A69FB5] hover:text-[#14101A] dark:hover:text-white' }}">
+                       class="min-h-[38px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-300 {{ $currentScope === $key ? 'opstik-maroon-gradient text-white shadow-sm' : 'text-[#5C546A] dark:text-[#B0B8D4] hover:text-[#14101A] dark:hover:text-white' }}">
                         <span>{{ $tab['label'] }}</span>
-                        <span class="text-[11px] px-2 py-0.5 rounded-lg {{ $currentScope === $key ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#14111D] border border-[#E6E0EB] dark:border-[#2E2740] text-[#5C546A] dark:text-[#A69FB5]' }} tabular-nums">
+                        <span class="text-[11px] px-2 py-0.5 rounded-lg {{ $currentScope === $key ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#212844] border border-[#E6E0EB] dark:border-[#36416B] text-[#5C546A] dark:text-[#B0B8D4]' }} tabular-nums">
                             {{ $tab['count'] }}
                         </span>
                     </a>
@@ -58,7 +59,7 @@
 
             <form method="GET" action="{{ route('laporan.history') }}" class="grid grid-cols-1 sm:grid-cols-2 md:flex md:items-center gap-2.5">
                 <input type="hidden" name="scope" value="{{ $currentScope }}">
-                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari riwayat..." class="opstik-input md:w-48">
+                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari riwayat di sini..." class="opstik-input md:w-48">
                 <select name="bulan" class="opstik-input md:w-36">
                     <option value="">Semua Bulan</option>
                     @foreach ($bulanOptions as $num => $name)
@@ -66,7 +67,7 @@
                     @endforeach
                 </select>
                 <select name="tahun" class="opstik-input md:w-28">
-                    <option value="">Tahun</option>
+                    <option value="">Semua Tahun</option>
                     @foreach ($tahunOptions as $yr)
                         <option value="{{ $yr }}" {{ (string)($filters['tahun'] ?? '') === (string)$yr ? 'selected' : '' }}>{{ $yr }}</option>
                     @endforeach
@@ -78,8 +79,8 @@
 
     @if ($laporans->isEmpty())
         <div class="opstik-card p-12 text-center space-y-2">
-            <div class="font-display text-sm font-bold text-[#14101A] dark:text-[#F3EFF7]">Tidak ada riwayat laporan pada filter ini</div>
-            <p class="text-xs text-[#5C546A] dark:text-[#A69FB5]">Ubah scope atau periode waktu untuk melihat laporan lainnya.</p>
+            <div class="font-display text-sm font-bold text-[#14101A] dark:text-[#F1F3FA]">Belum ada riwayat laporan yang cocok nih</div>
+            <p class="text-xs text-[#5C546A] dark:text-[#B0B8D4]">Coba ganti tab atau pilih bulan lain aja biar ketemu.</p>
         </div>
     @else
         <div class="grid lg:grid-cols-12 gap-5 items-start">
@@ -90,9 +91,9 @@
                             data-history-id="{{ $lap->id }}"
                             class="history-item-btn w-full text-left opstik-card p-4 transition-all duration-300 hover:border-[#8C1B3A] cursor-pointer {{ $loop->first ? 'border-[#8C1B3A] ring-1 ring-[#8C1B3A] bg-[#F9EFF2]/50 dark:bg-[#8C1B3A]/15' : '' }}">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] tabular-nums">{{ $lap->formattedDate() }}</span>
+                            <span class="text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] tabular-nums">{{ $lap->formattedDate() }}</span>
                             @if ($lap->isPrivate())
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#14101A] dark:bg-[#241E34] text-white text-[11px] font-semibold">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#14101A] dark:bg-[#252D4B] text-white text-[11px] font-semibold">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                     Private
                                 </span>
@@ -103,9 +104,9 @@
                             @endif
                         </div>
 
-                        <div class="mt-2 text-sm font-bold text-[#14101A] dark:text-[#F3EFF7] leading-snug">{{ $lap->nama_pekerjaan }}</div>
+                        <div class="mt-2 text-sm font-bold text-[#14101A] dark:text-[#F1F3FA] leading-snug">{{ $lap->nama_pekerjaan }}</div>
 
-                        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#5C546A] dark:text-[#A69FB5]">
+                        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#5C546A] dark:text-[#B0B8D4]">
                             <span>{{ $lap->fullLocation() ?: '-' }}</span>
                             <span>&middot;</span>
                             <span>{{ $lap->jenis_rhk ?: 'RHK Opsional' }}</span>
@@ -134,34 +135,35 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <a id="lpEditLink" href="#" class="hidden px-3 py-1.5 rounded-xl border border-white/25 text-xs font-semibold text-white hover:bg-white/15 transition-colors">Edit</a>
+                        <a id="lpDuplicateLink" href="#" class="hidden px-3 py-1.5 rounded-xl border border-white/25 text-xs font-semibold text-white hover:bg-white/15 transition-colors">Duplikat</a>
                         <a id="lpPreviewLink" href="#" class="px-3 py-1.5 rounded-xl bg-white text-[#14101A] text-xs font-semibold hover:bg-white/90 transition-colors">Preview Cetak</a>
-                        <a id="lpDownloadLink" href="#" class="hidden px-3 py-1.5 rounded-xl bg-[#14101A] text-white text-xs font-semibold hover:bg-[#272136] transition-colors">Download Word</a>
+                        <a id="lpDownloadLink" href="#" class="hidden px-3 py-1.5 rounded-xl bg-[#14101A] dark:bg-[#1B2138] text-white text-xs font-semibold hover:bg-[#272136] dark:hover:bg-[#283154] transition-colors">Download Word</a>
                     </div>
                 </div>
 
                 <div class="p-5 space-y-5">
-                    <div class="overflow-hidden rounded-2xl border border-[#E6E0EB] dark:border-[#272136]">
+                    <div class="overflow-hidden rounded-2xl border border-[#E6E0EB] dark:border-[#2F385C]">
                         <table class="w-full text-xs border-collapse">
-                            <tbody class="divide-y divide-[#E6E0EB] dark:divide-[#272136]">
+                            <tbody class="divide-y divide-[#E6E0EB] dark:divide-[#2F385C]">
                                 <tr>
-                                    <th class="w-36 bg-[#F6F4F8] dark:bg-[#191525] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#A69FB5]">Tanggal</th>
-                                    <td id="lpDate" class="px-4 py-3 text-[#14101A] dark:text-[#F3EFF7] font-medium">-</td>
+                                    <th class="w-36 bg-[#F6F4F8] dark:bg-[#171C31] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#B0B8D4]">Tanggal</th>
+                                    <td id="lpDate" class="px-4 py-3 text-[#14101A] dark:text-[#F1F3FA] font-medium">-</td>
                                 </tr>
                                 <tr>
-                                    <th class="bg-[#F6F4F8] dark:bg-[#191525] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#A69FB5]">Lokasi</th>
-                                    <td id="lpLocation" class="px-4 py-3 text-[#14101A] dark:text-[#F3EFF7]">-</td>
+                                    <th class="bg-[#F6F4F8] dark:bg-[#171C31] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#B0B8D4]">Lokasi</th>
+                                    <td id="lpLocation" class="px-4 py-3 text-[#14101A] dark:text-[#F1F3FA]">-</td>
                                 </tr>
                                 <tr>
-                                    <th class="bg-[#F6F4F8] dark:bg-[#191525] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#A69FB5]">Jenis RHK</th>
-                                    <td id="lpRhk" class="px-4 py-3 text-[#14101A] dark:text-[#F3EFF7] font-medium">-</td>
+                                    <th class="bg-[#F6F4F8] dark:bg-[#171C31] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#B0B8D4]">Jenis RHK</th>
+                                    <td id="lpRhk" class="px-4 py-3 text-[#14101A] dark:text-[#F1F3FA] font-medium">-</td>
                                 </tr>
                                 <tr>
-                                    <th class="bg-[#F6F4F8] dark:bg-[#191525] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#A69FB5]">PIC / Penulis</th>
-                                    <td id="lpPicOwner" class="px-4 py-3 text-[#14101A] dark:text-[#F3EFF7]">-</td>
+                                    <th class="bg-[#F6F4F8] dark:bg-[#171C31] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#B0B8D4]">PIC / Penulis</th>
+                                    <td id="lpPicOwner" class="px-4 py-3 text-[#14101A] dark:text-[#F1F3FA]">-</td>
                                 </tr>
                                 <tr>
-                                    <th class="bg-[#F6F4F8] dark:bg-[#191525] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#A69FB5] align-top">Uraian</th>
-                                    <td class="px-4 py-3 text-sm text-[#14101A] dark:text-[#F3EFF7]">
+                                    <th class="bg-[#F6F4F8] dark:bg-[#171C31] px-4 py-3 text-left font-semibold text-[#5C546A] dark:text-[#B0B8D4] align-top">Uraian</th>
+                                    <td class="px-4 py-3 text-sm text-[#14101A] dark:text-[#F1F3FA]">
                                         <ul id="lpUraian" class="list-disc list-inside space-y-1"></ul>
                                     </td>
                                 </tr>
@@ -170,7 +172,7 @@
                     </div>
 
                     <div>
-                        <div class="text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-2.5">Foto Kegiatan</div>
+                        <div class="text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-2.5">Foto Kegiatan</div>
                         <div id="lpPhotos" class="grid grid-cols-2 gap-3"></div>
                     </div>
                 </div>
@@ -191,12 +193,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = itemsMap[id];
         if (!item) return;
 
-        document.getElementById('lpOwnerHeader').textContent = item.owner ? `Oleh ${item.owner}` : '';
+        document.getElementById('lpOwnerHeader').textContent = item.owner ? `Dari ${item.owner}` : '';
         document.getElementById('lpTitle').textContent = item.nama_pekerjaan;
         document.getElementById('lpDate').textContent = item.formatted_date + (item.tanggal_selesai ? ` (s/d ${item.tanggal_selesai})` : '');
         document.getElementById('lpLocation').textContent = item.lokasi;
         document.getElementById('lpRhk').textContent = item.jenis_rhk;
-        document.getElementById('lpPicOwner').textContent = `${item.pic} · Dibuat oleh ${item.owner}`;
+        document.getElementById('lpPicOwner').textContent = `${item.pic} · Dibuat sama ${item.owner}`;
 
         const badge = document.getElementById('lpBadge');
         if (item.visibility === 'private') {
@@ -226,6 +228,16 @@ document.addEventListener('DOMContentLoaded', () => {
             editLink.classList.add('hidden');
         }
 
+        const duplicateLink = document.getElementById('lpDuplicateLink');
+        if (duplicateLink) {
+            if (item.duplicate_url) {
+                duplicateLink.href = item.duplicate_url;
+                duplicateLink.classList.remove('hidden');
+            } else {
+                duplicateLink.classList.add('hidden');
+            }
+        }
+
         const uraianEl = document.getElementById('lpUraian');
         uraianEl.innerHTML = '';
         if (item.uraian_lines && item.uraian_lines.length) {
@@ -236,8 +248,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         } else {
             const li = document.createElement('li');
-            li.className = 'text-[#8C83A0] italic list-none';
-            li.textContent = 'Tidak ada uraian.';
+            li.className = 'text-[#8C83A0] dark:text-[#B0B8D4] italic list-none';
+            li.textContent = 'Belum ada uraiannya nih.';
             uraianEl.appendChild(li);
         }
 
@@ -248,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const wrap = document.createElement('a');
                 wrap.href = url;
                 wrap.target = '_blank';
-                wrap.className = 'block border border-[#E6E0EB] dark:border-[#2E2740] rounded-2xl overflow-hidden bg-[#F6F4F8] dark:bg-[#191525] hover:border-[#8C1B3A] transition-colors';
+                wrap.className = 'block border border-[#E6E0EB] dark:border-[#36416B] rounded-2xl overflow-hidden bg-[#F6F4F8] dark:bg-[#1E243D] hover:border-[#8C1B3A] transition-colors';
                 const img = document.createElement('img');
                 img.src = url;
                 img.alt = 'Foto kegiatan';
@@ -257,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 photosEl.appendChild(wrap);
             });
         } else {
-            photosEl.innerHTML = '<div class="col-span-2 text-xs italic text-[#8C83A0]">Tidak ada foto kegiatan.</div>';
+            photosEl.innerHTML = '<div class="col-span-2 text-xs italic text-[#8C83A0] dark:text-[#B0B8D4]">Belum ada evidence-nya nih</div>';
         }
 
         buttons.forEach(btn => {

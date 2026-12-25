@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Kelola Pengguna')
-@section('page-title', 'Kelola Pengguna')
-@section('page-subtitle', 'Tambah akun personel baru, ubah peran akses (Admin / Pimpinan / Anggota), atau perbarui kredensial')
+@section('title', 'Kelola Anggota')
+@section('page-title', 'Kelola Anggota')
+@section('page-subtitle', 'Tambah akun baru, atur role akses (Administrator / Pimpinan / Member), atau update data loginnya di sini')
 
 @section('content')
 @php
@@ -10,7 +10,7 @@
     $roles = $roleOptions ?? [
         'admin' => 'Administrator',
         'pimpinan' => 'Pimpinan',
-        'anggota' => 'Anggota',
+        'anggota' => 'Member',
     ];
 @endphp
 
@@ -19,12 +19,12 @@
     <div class="opstik-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <form method="GET" action="{{ route('users.index') }}" class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div class="sm:col-span-2 lg:col-span-1">
-                <label for="userSearch" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Cari Pengguna</label>
+                <label for="userSearch" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Cari Anggota</label>
                 <input id="userSearch" type="text" name="search" value="{{ $filters['search'] ?? '' }}"
                        placeholder="Username, nama lengkap, email..." class="opstik-input">
             </div>
             <div>
-                <label for="userRoleFilter" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Filter Role</label>
+                <label for="userRoleFilter" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Filter Role</label>
                 <select id="userRoleFilter" name="role" class="opstik-input">
                     <option value="">Semua Role</option>
                     @foreach ($roles as $roleKey => $roleName)
@@ -50,26 +50,26 @@
 
     <!-- Users Table -->
     <div class="opstik-card overflow-hidden">
-        <div class="px-5 py-3.5 bg-[#F6F4F8] dark:bg-[#191525] border-b border-[#E6E0EB] dark:border-[#272136] flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-semibold text-[#14101A] dark:text-[#F3EFF7]">
-                Total terdaftar: <span class="font-bold tabular-nums">{{ $users->total() }}</span> pengguna
+        <div class="px-5 py-3.5 bg-[#F6F4F8] dark:bg-[#171C31] border-b border-[#E6E0EB] dark:border-[#2F385C] flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-[#14101A] dark:text-[#F1F3FA]">
+                Udah terdaftar: <span class="font-bold tabular-nums">{{ $users->total() }}</span> anggota
             </div>
-            <div class="text-xs text-[#5C546A] dark:text-[#A69FB5]">
-                Kelola hak akses Admin, Pimpinan, dan Anggota OpsTIK
+            <div class="text-xs text-[#5C546A] dark:text-[#B0B8D4]">
+                Atur hak akses Administrator, Pimpinan, dan Member OpsTIK di sini
             </div>
         </div>
 
         @if ($users->isEmpty())
             <div class="p-12 text-center space-y-2">
-                <div class="font-display text-sm font-bold text-[#14101A] dark:text-[#F3EFF7]">Tidak ada pengguna yang cocok</div>
-                <p class="text-xs text-[#5C546A] dark:text-[#A69FB5]">Coba ubah kata kunci pencarian atau filter role.</p>
+                <div class="font-display text-sm font-bold text-[#14101A] dark:text-[#F1F3FA]">Nggak ada anggota yang cocok nih</div>
+                <p class="text-xs text-[#5C546A] dark:text-[#B0B8D4]">Coba ganti kata kunci atau filter role-nya, yuk.</p>
             </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-[#14101A] dark:bg-[#1C1729] text-white text-xs font-semibold">
-                            <th class="py-3 px-3.5">Pengguna</th>
+                        <tr class="bg-[#14101A] dark:bg-[#151A2E] text-white text-xs font-semibold">
+                            <th class="py-3 px-3.5">Anggota</th>
                             <th class="py-3 px-2.5">Username</th>
                             <th class="py-3 px-2.5">Email</th>
                             <th class="py-3 px-2.5">Role Akses</th>
@@ -77,7 +77,7 @@
                             <th class="py-3 px-3.5 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#E6E0EB] dark:divide-[#272136] text-xs">
+                    <tbody class="divide-y divide-[#E6E0EB] dark:divide-[#2F385C] text-xs">
                         @foreach ($users as $userItem)
                             @php
                                 $userName = $userItem->displayName();
@@ -98,26 +98,26 @@
                                     'is_self' => $isSelf,
                                 ];
                             @endphp
-                            <tr class="hover:bg-[#F6F4F8]/80 dark:hover:bg-[#1C1729]/70 transition-colors">
+                            <tr class="hover:bg-[#F6F4F8]/80 dark:hover:bg-[#252D4B]/70 transition-colors">
                                 <td class="py-3 px-3.5 max-w-[200px]">
                                     <div class="flex items-center gap-2.5">
                                         <div class="w-8 h-8 rounded-xl opstik-maroon-gradient text-white text-xs font-bold flex items-center justify-center shrink-0">
                                             {{ $userInitials ?: 'OP' }}
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="font-bold text-[13px] text-[#14101A] dark:text-[#F3EFF7] flex items-center gap-1.5">
+                                            <div class="font-bold text-[13px] text-[#14101A] dark:text-[#F1F3FA] flex items-center gap-1.5">
                                                 <span class="truncate">{{ $userName }}</span>
                                                 @if ($isSelf)
-                                                    <span class="px-1.5 py-0.5 rounded-lg bg-[#F9EFF2] dark:bg-[#8C1B3A]/25 text-[#6B0F1A] dark:text-[#F8C6D3] text-[10px] font-semibold shrink-0">Anda</span>
+                                                    <span class="px-1.5 py-0.5 rounded-lg bg-[#F9EFF2] dark:bg-[#8C1B3A]/25 text-[#6B0F1A] dark:text-[#F8C6D3] text-[10px] font-semibold shrink-0">Kamu</span>
                                                 @endif
                                             </div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="py-3 px-2.5 font-medium text-[#1E1928] dark:text-[#EAE4F2] whitespace-nowrap">
+                                <td class="py-3 px-2.5 font-medium text-[#1E1928] dark:text-[#F1F3FA] whitespace-nowrap">
                                     &#64;{{ $userItem->username }}
                                 </td>
-                                <td class="py-3 px-2.5 text-[#5C546A] dark:text-[#A69FB5] max-w-[180px] truncate">
+                                <td class="py-3 px-2.5 text-[#5C546A] dark:text-[#B0B8D4] max-w-[180px] truncate">
                                     {{ $userItem->email ?: '-' }}
                                 </td>
                                 <td class="py-3 px-2.5 whitespace-nowrap">
@@ -126,29 +126,29 @@
                                             {{ $itemRoleLabel }}
                                         </span>
                                     @elseif ($normalizedRole === 'pimpinan')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-[#14101A] dark:bg-[#2A223B] text-white text-[11px] font-semibold">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-[#14101A] dark:bg-[#283154] text-white text-[11px] font-semibold">
                                             {{ $itemRoleLabel }}
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-[#F6F4F8] dark:bg-[#1B1728] border border-[#E6E0EB] dark:border-[#2E2740] text-[#1E1928] dark:text-[#EAE4F2] text-[11px] font-semibold">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-[#F6F4F8] dark:bg-[#1E243D] border border-[#E6E0EB] dark:border-[#2F385C] text-[#1E1928] dark:text-[#F1F3FA] text-[11px] font-semibold">
                                             {{ $itemRoleLabel }}
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-2.5 text-center font-semibold text-[#14101A] dark:text-[#F3EFF7] tabular-nums">
+                                <td class="py-3 px-2.5 text-center font-semibold text-[#14101A] dark:text-[#F1F3FA] tabular-nums">
                                     {{ $userItem->laporans_count ?? 0 }}
                                 </td>
                                 <td class="py-3 px-3.5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-1.5">
                                         <button type="button"
-                                                class="btn-edit-user px-2.5 py-1.5 rounded-xl border border-[#E6E0EB] dark:border-[#2E2740] bg-white dark:bg-[#1A1626] hover:border-[#8C1B3A] hover:text-[#8C1B3A] dark:hover:text-[#F08FA6] text-xs font-semibold text-[#1E1928] dark:text-[#EAE4F2] transition-colors cursor-pointer"
+                                                class="btn-edit-user px-2.5 py-1.5 rounded-xl border border-[#E6E0EB] dark:border-[#2F385C] bg-white dark:bg-[#1E243D] hover:border-[#8C1B3A] hover:text-[#8C1B3A] dark:hover:text-[#F08FA6] text-xs font-semibold text-[#1E1928] dark:text-[#F1F3FA] transition-colors cursor-pointer"
                                                 data-user="{{ json_encode($editUserPayload) }}">
                                             Edit &amp; Role
                                         </button>
 
                                         @if (!$isSelf)
                                             <form method="POST" action="{{ route('users.destroy', $userItem) }}" class="inline"
-                                                  onsubmit="return confirm('Yakin ingin menghapus pengguna {{ $userItem->username }}?');">
+                                                  onsubmit="return confirm('Serius mau hapus akun {{ $userItem->username }}?');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
@@ -166,7 +166,7 @@
             </div>
 
             @if ($users->hasPages())
-                <div class="px-5 py-4 border-t border-[#E6E0EB] dark:border-[#272136] bg-[#F6F4F8]/80 dark:bg-[#110E1A]">
+                <div class="px-5 py-4 border-t border-[#E6E0EB] dark:border-[#2F385C] bg-[#F6F4F8]/80 dark:bg-[#151A2E]">
                     {{ $users->links() }}
                 </div>
             @endif
@@ -179,8 +179,8 @@
     <div class="opstik-modal-panel max-w-lg overflow-hidden">
         <div class="px-5 py-4 opstik-maroon-gradient text-white flex items-center justify-between">
             <div>
-                <h3 class="font-display text-sm font-bold tracking-tight">Tambah Pengguna Baru</h3>
-                <p class="text-[11px] text-white/75">Buat akun baru dan tentukan hak aksesnya</p>
+                <h3 class="font-display text-sm font-bold tracking-tight">Tambah Anggota Baru</h3>
+                <p class="text-[11px] text-white/75">Bikin akun baru sekaligus atur role aksesnya, yuk</p>
             </div>
             <button type="button" data-close-modal="createUserModal" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg leading-none cursor-pointer">&times;</button>
         </div>
@@ -188,11 +188,11 @@
             @csrf
             <div class="grid sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="create_username" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Username <span class="text-[#B91C2E]">*</span></label>
+                    <label for="create_username" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Username <span class="text-[#B91C2E]">*</span></label>
                     <input id="create_username" type="text" name="username" value="{{ old('username') }}" class="opstik-input" placeholder="contoh: mahdi" required>
                 </div>
                 <div>
-                    <label for="create_role" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Role Akses <span class="text-[#B91C2E]">*</span></label>
+                    <label for="create_role" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Role Akses <span class="text-[#B91C2E]">*</span></label>
                     <select id="create_role" name="role" class="opstik-input" required>
                         @foreach ($roles as $roleKey => $roleName)
                             <option value="{{ $roleKey }}" {{ old('role', 'anggota') === $roleKey ? 'selected' : '' }}>{{ $roleName }}</option>
@@ -201,26 +201,26 @@
                 </div>
             </div>
             <div>
-                <label for="create_full_name" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Nama Lengkap <span class="text-[#B91C2E]">*</span></label>
-                <input id="create_full_name" type="text" name="full_name" value="{{ old('full_name') }}" class="opstik-input" placeholder="Nama lengkap personel" required>
+                <label for="create_full_name" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Nama Lengkap <span class="text-[#B91C2E]">*</span></label>
+                <input id="create_full_name" type="text" name="full_name" value="{{ old('full_name') }}" class="opstik-input" placeholder="Nama lengkap anggota" required>
             </div>
             <div>
-                <label for="create_email" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Email <span class="text-[11px] font-normal text-[#8C83A0]">(Opsional)</span></label>
+                <label for="create_email" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Email <span class="text-[11px] font-normal text-[#8C83A0] dark:text-[#9AA3C2]">(Opsional)</span></label>
                 <input id="create_email" type="email" name="email" value="{{ old('email') }}" class="opstik-input" placeholder="nama@domain.go.id">
             </div>
             <div class="grid sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="create_password" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Password <span class="text-[#B91C2E]">*</span></label>
+                    <label for="create_password" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Password <span class="text-[#B91C2E]">*</span></label>
                     <input id="create_password" type="password" name="password" class="opstik-input" minlength="6" required>
                 </div>
                 <div>
-                    <label for="create_password_confirmation" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Konfirmasi Password <span class="text-[#B91C2E]">*</span></label>
+                    <label for="create_password_confirmation" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Konfirmasi Password <span class="text-[#B91C2E]">*</span></label>
                     <input id="create_password_confirmation" type="password" name="password_confirmation" class="opstik-input" minlength="6" required>
                 </div>
             </div>
             <div class="pt-2 flex justify-end gap-2.5">
                 <button type="button" data-close-modal="createUserModal" class="opstik-btn-outline">Batal</button>
-                <button type="submit" class="opstik-btn-primary">Simpan Pengguna</button>
+                <button type="submit" class="opstik-btn-primary">Simpan Akun</button>
             </div>
         </form>
     </div>
@@ -232,7 +232,7 @@
         <div class="px-5 py-4 opstik-maroon-gradient text-white flex items-center justify-between">
             <div>
                 <h3 class="font-display text-sm font-bold tracking-tight">Edit User &amp; Role</h3>
-                <p class="text-[11px] text-white/75">Perbarui profil, peran akses, atau reset password</p>
+                <p class="text-[11px] text-white/75">Update profil, role akses, atau reset password di sini</p>
             </div>
             <button type="button" data-close-modal="editUserModal" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg leading-none cursor-pointer">&times;</button>
         </div>
@@ -241,11 +241,11 @@
             @method('PUT')
             <div class="grid sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="edit_username" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Username <span class="text-[#B91C2E]">*</span></label>
+                    <label for="edit_username" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Username <span class="text-[#B91C2E]">*</span></label>
                     <input id="edit_username" type="text" name="username" class="opstik-input" required>
                 </div>
                 <div>
-                    <label for="edit_role" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Role Akses <span class="text-[#B91C2E]">*</span></label>
+                    <label for="edit_role" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Role Akses <span class="text-[#B91C2E]">*</span></label>
                     <select id="edit_role" name="role" class="opstik-input" required>
                         @foreach ($roles as $roleKey => $roleName)
                             <option value="{{ $roleKey }}">{{ $roleName }}</option>
@@ -254,25 +254,25 @@
                 </div>
             </div>
             <p id="editSelfRoleNotice" class="hidden text-xs text-[#8C1B3A] dark:text-[#F08FA6]">
-                Catatan: Role akun yang sedang Anda gunakan tidak dapat diturunkan dari Administrator.
+                Info aja: Role akun yang lagi kamu pakai nggak bisa diturunin dari Administrator, ya.
             </p>
             <div>
-                <label for="edit_full_name" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Nama Lengkap <span class="text-[#B91C2E]">*</span></label>
+                <label for="edit_full_name" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Nama Lengkap <span class="text-[#B91C2E]">*</span></label>
                 <input id="edit_full_name" type="text" name="full_name" class="opstik-input" required>
             </div>
             <div>
-                <label for="edit_email" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Email <span class="text-[11px] font-normal text-[#8C83A0]">(Opsional)</span></label>
+                <label for="edit_email" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Email <span class="text-[11px] font-normal text-[#8C83A0] dark:text-[#9AA3C2]">(Opsional)</span></label>
                 <input id="edit_email" type="email" name="email" class="opstik-input">
             </div>
-            <div class="pt-2 border-t border-[#E6E0EB] dark:border-[#272136] space-y-3">
-                <div class="text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5]">Reset Password <span class="font-normal">(kosongkan jika tidak ingin mengubah)</span></div>
+            <div class="pt-2 border-t border-[#E6E0EB] dark:border-[#2F385C] space-y-3">
+                <div class="text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4]">Reset Password <span class="font-normal">(kosongin aja kalau nggak mau ganti)</span></div>
                 <div class="grid sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="edit_password" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Password Baru</label>
+                        <label for="edit_password" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Password Baru</label>
                         <input id="edit_password" type="password" name="password" class="opstik-input" minlength="6">
                     </div>
                     <div>
-                        <label for="edit_password_confirmation" class="block text-xs font-semibold text-[#5C546A] dark:text-[#A69FB5] mb-1.5">Konfirmasi Password</label>
+                        <label for="edit_password_confirmation" class="block text-xs font-semibold text-[#5C546A] dark:text-[#B0B8D4] mb-1.5">Konfirmasi Password</label>
                         <input id="edit_password_confirmation" type="password" name="password_confirmation" class="opstik-input" minlength="6">
                     </div>
                 </div>
@@ -289,7 +289,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const updateUrlTemplate = @json(route('users.update', ['user' => '__ID__']));
+    const updateUrlTemplate = @json(route('users.update', ['user' => '__ID__'], false));
     const editForm = document.getElementById('editUserForm');
     const editSelfNotice = document.getElementById('editSelfRoleNotice');
 

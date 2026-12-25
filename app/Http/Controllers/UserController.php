@@ -30,6 +30,8 @@ class UserController extends Controller
         if ($roleFilter !== '') {
             if ($roleFilter === 'pimpinan') {
                 $query->whereIn('role', ['pimpinan', 'guest']);
+            } elseif ($roleFilter === 'anggota') {
+                $query->whereIn('role', ['anggota', 'member']);
             } else {
                 $query->where('role', $roleFilter);
             }
@@ -46,7 +48,7 @@ class UserController extends Controller
             'roleOptions' => config('opstik.role_labels', [
                 'admin' => 'Administrator',
                 'pimpinan' => 'Pimpinan',
-                'anggota' => 'Anggota',
+                'anggota' => 'Member',
             ]),
         ]);
     }
@@ -77,7 +79,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('success', "Pengguna {$newUser->username} berhasil ditambahkan.");
+            ->with('success', "Sip, akun {$newUser->username} udah berhasil ditambahin nih!");
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -93,7 +95,7 @@ class UserController extends Controller
         $actingUser = $request->user();
         if ((int) $user->id === (int) $actingUser->id && $validated['role'] !== 'admin') {
             return back()
-                ->withErrors(['role' => 'Anda tidak dapat menurunkan role akun Anda sendiri saat sedang masuk.'])
+                ->withErrors(['role' => 'Waduh, nggak bisa nurunin role akun sendiri pas lagi login ya.'])
                 ->withInput();
         }
 
@@ -121,13 +123,13 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('success', "Data pengguna {$user->username} berhasil diperbarui.");
+            ->with('success', "Sip, data {$user->username} udah ke-update nih!");
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ((int) $user->id === (int) $request->user()->id) {
-            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+            return back()->with('error', 'Nggak bisa hapus akun sendiri ya.');
         }
 
         $username = $user->username;
@@ -140,6 +142,6 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('success', "Pengguna {$username} telah dihapus.");
+            ->with('success', "Oke, akun {$username} udah dihapus ya.");
     }
 }

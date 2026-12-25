@@ -32,6 +32,30 @@ class ReportUploadService
     ];
 
     /**
+     * Canonical MIME-to-extension mapping for images.
+     *
+     * @var array<string, string>
+     */
+    private const IMAGE_MIME_MAP = [
+        'image/jpeg' => 'jpg',
+        'image/pjpeg' => 'jpg',
+        'image/jpg' => 'jpg',
+        'image/png' => 'png',
+        'image/apng' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp',
+        'image/bmp' => 'bmp',
+        'image/x-ms-bmp' => 'bmp',
+        'image/svg+xml' => 'svg',
+        'image/tiff' => 'tiff',
+        'image/avif' => 'avif',
+        'image/heic' => 'heic',
+        'image/heif' => 'heif',
+        'image/x-icon' => 'ico',
+        'image/vnd.microsoft.icon' => 'ico',
+    ];
+
+    /**
      * Explicitly blocked document/archive/executable extensions for image-only uploads.
      *
      * @var list<string>
@@ -67,6 +91,22 @@ class ReportUploadService
         }
 
         $extension = $this->resolveSafeExtension($file, $category);
+        if (in_array($extension, ['svg', 'svgz'], true)) {
+            $realPath = $file->getRealPath();
+            if ($realPath !== false && is_file($realPath)) {
+                $svgContent = @file_get_contents($realPath);
+                if ($svgContent === false) {
+                    throw new InvalidArgumentException('File SVG tidak dapat dibaca.');
+                }
+                if ($extension === 'svgz' && function_exists('gzdecode')) {
+                    $decoded = @gzdecode($svgContent);
+                    if ($decoded !== false) {
+                        $svgContent = $decoded;
+                    }
+                }
+                $this->assertSafeSvg($svgContent);
+            }
+        }
         $dateFolder = $this->formatDateFolder($date);
         $directory = "{$category}/{$dateFolder}";
         $filename = Str::uuid()->toString().'.'.$extension;
@@ -105,6 +145,77 @@ class ReportUploadService
     public function storeBuktiPermintaan(UploadedFile $file, mixed $date = null, string $category = 'bukti'): string
     {
         return $this->storeFile($file, $category, $date);
+    }
+
+    /**
+     * Store raw downloaded image bytes safely into `{category}/YYYY/MM/DD/{uuid}.{ext}`
+     * on the public disk with magic-byte / SVG safety validation and ZERO file-size cap.
+     */
+    public function storeRawImageContent(
+        string $binary,
+        string $extensionOrMime,
+        string $category = 'evidence',
+        mixed $date = null,
+        ?string $originalFilename = null
+    ): string {
+        if (! in_array($category, self::CATEGORIES, true)) {
+            throw new InvalidArgumentException("Unsupported upload category [{$category}].");
+        }
+
+        if ($binary === '') {
+            throw new InvalidArgumentException('Konten gambar kosong dan tidak dapat disimpan.');
+        }
+
+        $extension = $this->resolveSafeRawImageExtension($binary, $extensionOrMime, $originalFilename);
+        $dateFolder = $this->formatDateFolder($date);
+        $directory = "{$category}/{$dateFolder}";
+        $storedPath = "{$directory}/".Str::uuid()->toString().'.'.$extension;
+
+        if (! Storage::disk(self::DISK)->put($storedPath, $binary)) {
+            throw new \RuntimeException("Gagal menyimpan konten gambar ke [{$directory}].");
+        }
+
+        return $storedPath;
+    }
+
+    /**
+     * Duplicate an existing stored image on disk into a new independent file
+     * under `{category}/YYYY/MM/DD/{uuid}.{ext}` so reports own separate files.
+     */
+    public function duplicateStoredImage(
+        string $sourcePath,
+        string $category = 'evidence',
+        mixed $date = null
+    ): string {
+        if (! in_array($category, self::CATEGORIES, true)) {
+            throw new InvalidArgumentException("Unsupported upload category [{$category}].");
+        }
+
+        $cleanSource = $this->sanitizeStoredPath($sourcePath);
+        if ($cleanSource === null) {
+            throw new InvalidArgumentException('Path sumber gambar tidak valid.');
+        }
+
+        $ext = strtolower(pathinfo($cleanSource, PATHINFO_EXTENSION));
+        if ($ext === '' || in_array($ext, self::BLOCKED_DOCUMENT_EXTENSIONS, true) || ! in_array($ext, self::IMAGE_EXTENSIONS, true)) {
+            throw new InvalidArgumentException('Ekstensi file sumber gambar tidak diperbolehkan.');
+        }
+
+        $disk = Storage::disk(self::DISK);
+        if (! $disk->exists($cleanSource)) {
+            throw new \RuntimeException("File sumber gambar [{$cleanSource}] tidak ditemukan.");
+        }
+
+        $normalizedExt = $ext === 'jpeg' ? 'jpg' : $ext;
+        $dateFolder = $this->formatDateFolder($date);
+        $directory = "{$category}/{$dateFolder}";
+        $destPath = "{$directory}/".Str::uuid()->toString().'.'.$normalizedExt;
+
+        if (! $disk->copy($cleanSource, $destPath)) {
+            throw new \RuntimeException("Gagal menduplikasi file gambar ke [{$destPath}].");
+        }
+
+        return $destPath;
     }
 
     /**
@@ -399,25 +510,7 @@ class ReportUploadService
         }
 
         $mime = strtolower((string) $file->getMimeType());
-        $mimeMap = [
-            'image/jpeg' => 'jpg',
-            'image/pjpeg' => 'jpg',
-            'image/jpg' => 'jpg',
-            'image/png' => 'png',
-            'image/apng' => 'png',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-            'image/bmp' => 'bmp',
-            'image/x-ms-bmp' => 'bmp',
-            'image/svg+xml' => 'svg',
-            'image/tiff' => 'tiff',
-            'image/avif' => 'avif',
-            'image/heic' => 'heic',
-            'image/heif' => 'heif',
-            'image/x-icon' => 'ico',
-            'image/vnd.microsoft.icon' => 'ico',
-            'application/pdf' => 'pdf',
-        ];
+        $mimeMap = array_merge(self::IMAGE_MIME_MAP, ['application/pdf' => 'pdf']);
 
         if (isset($mimeMap[$mime]) && ($category === 'evidence' || in_array($mimeMap[$mime], $allowed, true))) {
             return $mimeMap[$mime];
@@ -431,6 +524,229 @@ class ReportUploadService
 
         $allowedText = implode(', ', $allowed);
         throw new InvalidArgumentException("File type is not allowed for [{$category}]. Allowed types: {$allowedText}.");
+    }
+
+    private function resolveSafeRawImageExtension(
+        string $binary,
+        string $extensionOrMime,
+        ?string $originalFilename = null
+    ): string {
+        $hintExt = $this->extractHintExtension($extensionOrMime, $originalFilename);
+        if ($hintExt !== null && in_array($hintExt, self::BLOCKED_DOCUMENT_EXTENSIONS, true)) {
+            throw new InvalidArgumentException('File harus berupa gambar (PDF, Word, Excel, HTML, script, dan dokumen non-gambar tidak diperbolehkan).');
+        }
+
+        $hintMime = str_contains($extensionOrMime, '/')
+            ? strtolower(trim(explode(';', $extensionOrMime)[0]))
+            : '';
+
+        if ($this->isBlockedMime($hintMime)) {
+            throw new InvalidArgumentException('Tipe file non-gambar tidak diperbolehkan sebagai evidence.');
+        }
+
+        if ($this->isBlockedBinarySignature($binary)) {
+            throw new InvalidArgumentException('Konten file terdeteksi sebagai dokumen/arsip/eksekusi non-gambar dan ditolak.');
+        }
+
+        $finfoMime = '';
+        if (class_exists(\finfo::class)) {
+            try {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detected = $finfo->buffer($binary);
+                if (is_string($detected)) {
+                    $finfoMime = strtolower(trim(explode(';', $detected)[0]));
+                }
+            } catch (Throwable) {
+                $finfoMime = '';
+            }
+        }
+
+        if ($this->isBlockedMime($finfoMime)) {
+            throw new InvalidArgumentException('Konten file terdeteksi sebagai non-gambar dan ditolak.');
+        }
+
+        $magicExt = $this->detectImageMagicExtension($binary, $hintExt);
+        if ($magicExt !== null) {
+            return $magicExt;
+        }
+
+        if ($this->looksLikeSvg($binary) || $finfoMime === 'image/svg+xml' || $hintMime === 'image/svg+xml' || $hintExt === 'svg') {
+            if (! $this->looksLikeSvg($binary)) {
+                throw new InvalidArgumentException('File SVG tidak valid.');
+            }
+            $this->assertSafeSvg($binary);
+
+            return 'svg';
+        }
+
+        if ($finfoMime !== '' && isset(self::IMAGE_MIME_MAP[$finfoMime])) {
+            return self::IMAGE_MIME_MAP[$finfoMime];
+        }
+
+        if ($finfoMime !== '' && str_starts_with($finfoMime, 'image/')) {
+            $sub = preg_replace('/[^a-z0-9]/', '', substr($finfoMime, 6));
+            if ($sub !== '' && in_array($sub, self::IMAGE_EXTENSIONS, true)) {
+                return $sub === 'jpeg' ? 'jpg' : $sub;
+            }
+        }
+
+        throw new InvalidArgumentException('Konten file tidak lolos verifikasi magic bytes gambar yang aman.');
+    }
+
+    private function extractHintExtension(string $extensionOrMime, ?string $originalFilename): ?string
+    {
+        $candidates = [];
+
+        if ($originalFilename !== null && trim($originalFilename) !== '') {
+            $ext = strtolower((string) pathinfo($originalFilename, PATHINFO_EXTENSION));
+            if ($ext !== '') {
+                $candidates[] = $ext;
+            }
+        }
+
+        $trimmed = strtolower(trim($extensionOrMime));
+        if ($trimmed !== '' && ! str_contains($trimmed, '/')) {
+            $ext = str_contains($trimmed, '.')
+                ? strtolower((string) pathinfo($trimmed, PATHINFO_EXTENSION))
+                : ltrim($trimmed, '.');
+            if ($ext !== '') {
+                $candidates[] = $ext;
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '') {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private function isBlockedMime(string $mime): bool
+    {
+        if ($mime === '') {
+            return false;
+        }
+
+        if (in_array($mime, [
+            'application/pdf',
+            'text/html',
+            'application/xhtml+xml',
+            'application/javascript',
+            'text/javascript',
+            'application/x-javascript',
+            'application/x-php',
+            'text/x-php',
+            'application/zip',
+            'application/x-rar-compressed',
+            'application/x-7z-compressed',
+            'application/x-msdownload',
+            'application/x-dosexec',
+            'application/x-executable',
+            'application/msword',
+            'text/csv',
+        ], true)) {
+            return true;
+        }
+
+        return str_starts_with($mime, 'application/vnd.openxmlformats-officedocument')
+            || str_starts_with($mime, 'application/vnd.ms-');
+    }
+
+    private function isBlockedBinarySignature(string $binary): bool
+    {
+        $head = substr($binary, 0, 512);
+        $trimmedLeft = ltrim($head);
+
+        if (str_starts_with($head, '%PDF-')
+            || str_starts_with($head, "PK\x03\x04")
+            || str_starts_with($head, "PK\x05\x06")
+            || str_starts_with($head, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")
+            || str_starts_with($head, 'MZ')
+            || str_starts_with($head, "\x7FELF")
+            || str_starts_with($head, "Rar!\x1A\x07")
+            || str_starts_with($head, "7z\xBC\xAF\x27\x1C")) {
+            return true;
+        }
+
+        return preg_match('/^(?:<!DOCTYPE\s+html|<html\b|<\?php\b|<\?=)/i', $trimmedLeft) === 1;
+    }
+
+    private function detectImageMagicExtension(string $binary, ?string $hintExt): ?string
+    {
+        $len = strlen($binary);
+
+        if ($len >= 3 && str_starts_with($binary, "\xFF\xD8\xFF")) {
+            return 'jpg';
+        }
+        if ($len >= 8 && str_starts_with($binary, "\x89PNG\r\n\x1A\n")) {
+            return 'png';
+        }
+        if ($len >= 6 && (str_starts_with($binary, 'GIF87a') || str_starts_with($binary, 'GIF89a'))) {
+            return 'gif';
+        }
+        if ($len >= 12 && substr($binary, 0, 4) === 'RIFF' && substr($binary, 8, 4) === 'WEBP') {
+            return 'webp';
+        }
+        if ($len >= 2 && str_starts_with($binary, 'BM')) {
+            return 'bmp';
+        }
+        if ($len >= 4 && (str_starts_with($binary, "II*\x00") || str_starts_with($binary, "MM\x00*"))) {
+            return 'tiff';
+        }
+        if ($len >= 4 && (str_starts_with($binary, "\x00\x00\x01\x00") || str_starts_with($binary, "\x00\x00\x02\x00"))) {
+            return $hintExt === 'cur' ? 'cur' : 'ico';
+        }
+        if ($len >= 12 && substr($binary, 4, 4) === 'ftyp') {
+            $brand = strtolower(substr($binary, 8, 4));
+            if (in_array($brand, ['avif', 'avis'], true)) {
+                return 'avif';
+            }
+            if (in_array($brand, ['heic', 'heix', 'hevc', 'hevx'], true)) {
+                return 'heic';
+            }
+            if (in_array($brand, ['heif', 'mif1', 'msf1'], true)) {
+                return 'heif';
+            }
+        }
+        if (preg_match('/^\s*#define\s+[A-Za-z0-9_]+\s+\d+/s', substr($binary, 0, 256)) === 1) {
+            return 'xbm';
+        }
+
+        return null;
+    }
+
+    private function looksLikeSvg(string $binary): bool
+    {
+        $sample = substr($binary, 0, 8192);
+        if (str_starts_with($sample, "\xEF\xBB\xBF")) {
+            $sample = substr($sample, 3);
+        }
+
+        return preg_match('/^\s*(?:<\?xml\b[^>]*\?>\s*)?(?:<!--.*?-->\s*)*(?:<!DOCTYPE\s+svg\b[^>]*>\s*)*(?:<!--.*?-->\s*)*<svg\b/is', $sample) === 1;
+    }
+
+    private function assertSafeSvg(string $binary): void
+    {
+        $dangerousPatterns = [
+            '/<\s*script\b/i',
+            '/<\/\s*script\b/i',
+            '/<\s*foreignObject\b/i',
+            '/<\s*iframe\b/i',
+            '/<\s*object\b/i',
+            '/<\s*embed\b/i',
+            '/<\?(?:php|=)/i',
+            '/\bon[a-z]+\s*=/i',
+            '/(?:javascript|vbscript)\s*:/i',
+            '/data\s*:\s*text\/html/i',
+        ];
+
+        foreach ($dangerousPatterns as $pattern) {
+            if (preg_match($pattern, $binary) === 1) {
+                throw new InvalidArgumentException('File SVG mengandung skrip atau atribut berbahaya (XSS) dan ditolak.');
+            }
+        }
     }
 
     private function formatDateFolder(mixed $date): string

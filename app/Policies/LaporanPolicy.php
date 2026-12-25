@@ -46,7 +46,7 @@ class LaporanPolicy
             return (int) $laporan->user_id === (int) $user->id;
         }
 
-        return $user->isAdmin();
+        return $user->canManageTeamReports();
     }
 
     public function download(User $user, Laporan $laporan): bool

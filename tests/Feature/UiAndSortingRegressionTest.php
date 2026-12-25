@@ -94,7 +94,7 @@ class UiAndSortingRegressionTest extends TestCase
             'nama_pekerjaan' => 'Pekerjaan UI Check Kedua',
         ]);
 
-        // Anggota view of /
+        // Anggota (Member) view of /
         $anggotaResponse = $this->actingAs($anggota)->get('/')->assertOk();
         $anggotaResponse
             ->assertSee('Daftar Laporan')
@@ -105,34 +105,39 @@ class UiAndSortingRegressionTest extends TestCase
             ->assertSee('Download Word (Sesuai Filter)')
             ->assertSee('Tanggal Terbaru')
             ->assertSee('Tanggal Terlama')
-            ->assertSee('gungslinger & mahd!k')
-            ->assertSee('v 2.1.11.5')
-            ->assertSee('Team OpsTIK - PUSDATIN')
+            ->assertSeeText('Made with 💦 by gungslinger & mahd!k')
+            ->assertSeeText('© 2025 Team OpsTIK - PUSDATIN')
+            ->assertSeeText('v 2.3.12.07')
+            ->assertDontSee('v 2.1.11.5')
             ->assertSee('Syarat & Ketentuan')
             ->assertSee('Hak Cipta')
             ->assertSee('FAQ')
-            ->assertDontSee('Kelola Pengguna');
+            ->assertSee('Dashboard')
+            ->assertSee('Hapus Terpilih')
+            ->assertDontSee('Kelola Anggota');
 
         $this->assertNoVisibleReportHashtags($anggotaResponse->getContent(), [$first->id, $second->id]);
 
-        // Pimpinan view of / also hides Kelola Pengguna
+        // Pimpinan view of / also hides Kelola Anggota
         $this->actingAs($pimpinan)
             ->get('/')
             ->assertOk()
-            ->assertDontSee('Kelola Pengguna');
+            ->assertDontSee('Kelola Anggota');
 
-        // Admin view of / shows Kelola Pengguna in sidebar + top buttons + footer
+        // Admin view of / shows Kelola Anggota in sidebar + top buttons + footer
         $adminResponse = $this->actingAs($admin)->get('/')->assertOk();
         $adminResponse
-            ->assertSee('Kelola Pengguna')
+            ->assertSee('Kelola Anggota')
             ->assertSee('Download Word Terpilih')
             ->assertSee('Download Word (Sesuai Filter)')
-            ->assertSee('gungslinger & mahd!k');
+            ->assertSeeText('Made with 💦 by gungslinger & mahd!k')
+            ->assertSeeText('© 2025 Team OpsTIK - PUSDATIN')
+            ->assertSeeText('v 2.3.12.07');
 
         $this->assertNoVisibleReportHashtags($adminResponse->getContent(), [$first->id, $second->id]);
     }
 
-    public function test_users_page_renders_for_admin_and_create_form_includes_ai_refresh_button(): void
+    public function test_users_page_renders_for_admin_and_create_form_matches_updated_labels(): void
     {
         $admin = User::factory()->admin()->create(['username' => 'admin_ui_test']);
         $anggota = User::factory()->anggota()->create(['username' => 'anggota_ui_test']);
@@ -140,7 +145,9 @@ class UiAndSortingRegressionTest extends TestCase
         $this->actingAs($admin)
             ->get('/users')
             ->assertOk()
-            ->assertSee('Kelola Pengguna')
+            ->assertSee('Kelola Anggota')
+            ->assertSee('Member')
+            ->assertDontSee('Kelola Pengguna')
             ->assertSee('Tambah User')
             ->assertSee('Edit User & Role')
             ->assertSee('admin_ui_test')
@@ -150,7 +157,68 @@ class UiAndSortingRegressionTest extends TestCase
             ->get('/laporan/create')
             ->assertOk()
             ->assertSee('Buat Rekomendasi AI')
-            ->assertSee('Refresh Ide Lain');
+            ->assertSee('Refresh Ide Lain')
+            ->assertSee('Supporting Jaringan dan Perangkat TIK')
+            ->assertSee('Bukti Tiket/Surat/Instruksi/Pesan Permintaan')
+            ->assertSee('ZIP, dan EXE ditolak')
+            ->assertSee('Pilih Visibilitas Laporan')
+            ->assertSee('pas sama tugas dirimu, nih.')
+            ->assertSee('seret gambarnya ke sini')
+            ->assertSee('Belum ada file yang dipilih')
+            ->assertDontSee('Pilih Visibilitas Laporan, Yuk!')
+            ->assertDontSee('seret gambarnya ke sini, yuk')
+            ->assertDontSee('Belum ada file yang dipilih nih')
+            ->assertDontSee('Formulir Pelaporan OpsTIK')
+            ->assertDontSee('Klasifikasi Laporan')
+            ->assertDontSee('Bagian Pertama')
+            ->assertDontSee('Bagian Kedua')
+            ->assertDontSee('Bagian Ketiga')
+            ->assertDontSee('Menentukan isolasi akses')
+            ->assertDontSee('sesuai konteks OpsTIK')
+            ->assertDontSee('>Default<', false)
+            ->assertDontSee('>Terisolasi<', false);
+    }
+
+    public function test_login_page_and_dashboard_charts_match_updated_ui(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSeeText('Portal OpsTIK')
+            ->assertSeeText('Nggak Pake Ribet.')
+            ->assertSeeText('Made with 💦 by gungslinger & mahd!k')
+            ->assertSeeText('v 2.3.12.07')
+            ->assertDontSee('Yuk Login Dulu')
+            ->assertDontSee('Nggak Pakai Ribet')
+            ->assertDontSee('Command Center Pelaporan')
+            ->assertDontSee('Operasional Teknologi Informasi & Komunikasi');
+
+        $anggota = User::factory()->anggota()->create();
+
+        $this->actingAs($anggota)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSeeText('Portal OpsTIK')
+            ->assertDontSee('Audit trail operasional sistem OpsTIK')
+            ->assertDontSee('Ringkasan metrik laporan tim')
+            ->assertDontSee('Aktivitas bulan berjalan')
+            ->assertDontSee('Terisolasi khusus akun Anda')
+            ->assertDontSee('Database operasional Tim Opstik')
+            ->assertDontSee('Sesuai cakupan akses Anda')
+            ->assertSeeHtmlInOrder([
+                "document.getElementById('lokasiChart')",
+                "type: 'doughnut'",
+                "document.getElementById('rhkChart')",
+                "type: 'polarArea'",
+            ]);
+
+        $this->actingAs($anggota)
+            ->get('/kalender')
+            ->assertOk()
+            ->assertDontSee('Jadwal agenda operasional terintegrasi')
+            ->assertDontSee('Klik tanggal untuk detail harian')
+            ->assertSeeHtml('border-dashed border-[#D6CEE0]')
+            ->assertSeeHtml('id="agenda_evidence"')
+            ->assertSeeHtml('id="agenda_bukti"');
     }
 
     public function test_preview_and_history_pages_do_not_display_report_hashtag_ids(): void
@@ -182,9 +250,70 @@ class UiAndSortingRegressionTest extends TestCase
         $historyRes = $this->actingAs($anggota)
             ->get('/history')
             ->assertOk()
+            ->assertDontSee('Telusuri riwayat laporan tim')
+            ->assertSee('Belum ada evidence-nya nih', false)
             ->assertSee('Preview Tanpa Hashtag Satu')
             ->assertSee('Preview Tanpa Hashtag Dua');
         $this->assertNoVisibleReportHashtags($historyRes->getContent(), [$first->id, $second->id]);
+
+        Laporan::factory()->private()->create([
+            'user_id' => $anggota->id,
+            'nama_pekerjaan' => 'Private Calendar Color Test',
+            'tanggal_mulai' => '2026-12-02',
+            'tanggal_selesai' => '2026-12-02',
+        ]);
+
+        $eventsRes = $this->actingAs($anggota)
+            ->getJson('/kalender/events?start=2026-12-01&end=2026-12-31')
+            ->assertOk();
+
+        $events = collect($eventsRes->json());
+        $privateEv = $events->firstWhere('title', 'Private Calendar Color Test');
+        $this->assertNotNull($privateEv);
+        $this->assertSame('#DE672F', $privateEv['backgroundColor']);
+        $this->assertSame('#FFFFFF', $privateEv['textColor']);
+        $this->assertContains('opstik-fc-private', $privateEv['classNames']);
+    }
+
+    public function test_index_and_history_paginate_10_reports_per_page(): void
+    {
+        $anggota = User::factory()->anggota()->create();
+
+        Laporan::factory()->team()->count(12)->create([
+            'user_id' => $anggota->id,
+        ]);
+
+        // Index page 1: 10 items, perPage 10
+        $this->actingAs($anggota)
+            ->get('/')
+            ->assertOk()
+            ->assertViewHas('laporans', fn ($paginator): bool => $paginator->perPage() === 10
+                && $paginator->count() === 10
+                && $paginator->total() === 12);
+
+        // Index page 2: remaining 2 items
+        $this->actingAs($anggota)
+            ->get('/?page=2')
+            ->assertOk()
+            ->assertViewHas('laporans', fn ($paginator): bool => $paginator->perPage() === 10
+                && $paginator->count() === 2
+                && $paginator->total() === 12);
+
+        // History page 1: 10 items, perPage 10
+        $this->actingAs($anggota)
+            ->get('/history')
+            ->assertOk()
+            ->assertViewHas('laporans', fn ($paginator): bool => $paginator->perPage() === 10
+                && $paginator->count() === 10
+                && $paginator->total() === 12);
+
+        // History page 2: remaining 2 items
+        $this->actingAs($anggota)
+            ->get('/history?page=2')
+            ->assertOk()
+            ->assertViewHas('laporans', fn ($paginator): bool => $paginator->perPage() === 10
+                && $paginator->count() === 2
+                && $paginator->total() === 12);
     }
 
     /**

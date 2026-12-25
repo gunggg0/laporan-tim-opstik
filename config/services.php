@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'exchangerate' => [
+        'key' => env('EXCHANGERATE_API_KEY'),
+    ],
+
+    'twelvedata' => [
+        'key' => env('TWELVEDATA_API_KEY'),
+        'cache_minutes' => (int) env('FINANCE_RATE_CACHE_MINUTES', 5),
+    ],
+
+    'google_drive' => [
+        'key' => env('GOOGLE_DRIVE_API_KEY'),
+    ],
+
 ];

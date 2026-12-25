@@ -32,6 +32,8 @@ class UserManagementTest extends TestCase
         $this->actingAs($admin)
             ->get('/users')
             ->assertOk()
+            ->assertSee('Kelola Anggota')
+            ->assertSee('Member')
             ->assertSee('superadmin')
             ->assertSee('kapus_ti')
             ->assertSee('budi_anggota');
@@ -172,5 +174,27 @@ class UserManagementTest extends TestCase
             'id' => $target->id,
             'role' => 'anggota',
         ]);
+    }
+
+    public function test_kelola_anggota_navigation_is_visible_only_for_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $anggota = User::factory()->anggota()->create();
+        $pimpinan = User::factory()->pimpinan()->create();
+
+        $this->actingAs($admin)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Kelola Anggota');
+
+        $this->actingAs($anggota)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('Kelola Anggota');
+
+        $this->actingAs($pimpinan)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('Kelola Anggota');
     }
 }

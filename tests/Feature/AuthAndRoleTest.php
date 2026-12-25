@@ -169,30 +169,81 @@ class AuthAndRoleTest extends TestCase
             ->deleteJson("/kalender/agendas/{$agendaId}")
             ->assertOk()
             ->assertJsonPath('success', true);
+
+        // Pimpinan CANNOT access /users*
+        $this->actingAs($pimpinan)->get('/users')->assertForbidden();
+        $this->actingAs($pimpinan)->post('/users', [
+            'username' => 'ilegal_pimpinan',
+            'full_name' => 'Ilegal',
+            'role' => 'anggota',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertForbidden();
+        $this->actingAs($pimpinan)->put("/users/{$anggota->id}", [
+            'username' => $anggota->username,
+            'full_name' => 'Diubah Pimpinan',
+            'role' => 'admin',
+        ])->assertForbidden();
+        $this->actingAs($pimpinan)->delete("/users/{$anggota->id}")->assertForbidden();
     }
 
-    public function test_anggota_cannot_delete_team_reports_access_dashboard_or_manage_agendas(): void
+    public function test_anggota_member_can_manage_team_reports_dashboard_and_agendas_but_not_users(): void
     {
         $anggota = User::factory()->anggota()->create();
-        $otherAnggota = User::factory()->anggota()->create();
+        $otherAnggota = User::factory()->anggota()->create(['username' => 'rekan_member']);
         $teamReport = Laporan::factory()->team()->create(['user_id' => $otherAnggota->id]);
+        $bulkA = Laporan::factory()->team()->create(['user_id' => $otherAnggota->id]);
+        $bulkB = Laporan::factory()->team()->create(['user_id' => $otherAnggota->id]);
         $agenda = Agenda::factory()->create();
 
-        $this->actingAs($anggota)->delete("/laporan/{$teamReport->id}")->assertForbidden();
-        $this->actingAs($anggota)->post('/laporan/bulk-delete', ['ids' => [$teamReport->id]])->assertForbidden();
-        $this->actingAs($anggota)->get('/dashboard')->assertForbidden();
-
-        $this->actingAs($anggota)->postJson('/kalender/agendas', [
-            'title' => 'Agenda Anggota Ditolak',
-            'tanggal_mulai' => '2026-05-10',
-        ])->assertForbidden();
-
-        $this->actingAs($anggota)->deleteJson("/kalender/agendas/{$agenda->id}")->assertForbidden();
-
-        // Anggota CAN view agenda details, preview team reports, and download team reports
-        $this->actingAs($anggota)->getJson("/kalender/agendas/{$agenda->id}")->assertOk();
+        // Member CAN access dashboard, preview, and download team reports
+        $this->actingAs($anggota)->get('/dashboard')->assertOk();
         $this->actingAs($anggota)->get("/laporan/preview?id={$teamReport->id}")->assertOk();
         $this->actingAs($anggota)->get("/laporan/download?id={$teamReport->id}")->assertOk();
+
+        // Member CAN delete and bulk-delete team reports
+        $this->actingAs($anggota)->delete("/laporan/{$teamReport->id}")->assertRedirect(route('laporan.index'));
+        $this->assertDatabaseMissing('laporan', ['id' => $teamReport->id]);
+
+        $this->actingAs($anggota)
+            ->post('/laporan/bulk-delete', ['ids' => [$bulkA->id, $bulkB->id]])
+            ->assertRedirect(route('laporan.index'));
+        $this->assertDatabaseMissing('laporan', ['id' => $bulkA->id]);
+        $this->assertDatabaseMissing('laporan', ['id' => $bulkB->id]);
+
+        // Member CAN view, create, and delete agendas
+        $this->actingAs($anggota)->getJson("/kalender/agendas/{$agenda->id}")->assertOk();
+
+        $createAgenda = $this->actingAs($anggota)->postJson('/kalender/agendas', [
+            'title' => 'Agenda Member OpsTIK',
+            'tanggal_mulai' => '2026-05-10',
+            'lokasi' => 'Mersela',
+            'start_time' => '09:00',
+            'end_time' => '10:30',
+        ]);
+        $createAgenda->assertOk()->assertJsonPath('success', true);
+        $createdAgendaId = $createAgenda->json('agenda.id');
+
+        $this->actingAs($anggota)
+            ->deleteJson("/kalender/agendas/{$createdAgendaId}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Member STILL receives 403 on /users*
+        $this->actingAs($anggota)->get('/users')->assertForbidden();
+        $this->actingAs($anggota)->post('/users', [
+            'username' => 'ilegal_member',
+            'full_name' => 'Ilegal Member',
+            'role' => 'anggota',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertForbidden();
+        $this->actingAs($anggota)->put("/users/{$otherAnggota->id}", [
+            'username' => 'rekan_member',
+            'full_name' => 'Diubah Member',
+            'role' => 'admin',
+        ])->assertForbidden();
+        $this->actingAs($anggota)->delete("/users/{$otherAnggota->id}")->assertForbidden();
     }
 
     public function test_admin_has_full_team_access(): void

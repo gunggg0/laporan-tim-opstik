@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'flatpickr/dist/flatpickr.min.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -34,14 +35,14 @@
 html.dark {
     --opstik-maroon: #8C1B3A;
     --opstik-maroon-hover: #A82443;
-    --opstik-maroon-soft: rgba(140, 27, 58, 0.18);
-    --opstik-maroon-tint: rgba(140, 27, 58, 0.28);
+    --opstik-maroon-soft: rgba(140, 27, 58, 0.2);
+    --opstik-maroon-tint: rgba(140, 27, 58, 0.3);
     --opstik-maroon-border: #C43A5B;
-    --opstik-surface: #14111D;
-    --opstik-surface-muted: #0A0810;
-    --opstik-hairline: #272136;
-    --opstik-text: #F3EFF7;
-    --opstik-text-muted: #A69FB5;
+    --opstik-surface: #1B2138;
+    --opstik-surface-muted: #151B30;
+    --opstik-hairline: #2F385C;
+    --opstik-text: #F1F3FA;
+    --opstik-text-muted: #B0B8D4;
 }
 
 @layer base {
@@ -65,12 +66,17 @@ html.dark {
 
     html.dark,
     html.dark body {
-        background-color: #09070F;
+        background-color: #12172B;
         background-image:
-            radial-gradient(circle at 14% 10%, rgba(152, 30, 66, 0.28), transparent 46%),
-            radial-gradient(circle at 86% 18%, rgba(92, 54, 146, 0.24), transparent 48%),
-            radial-gradient(circle at 50% 92%, rgba(84, 15, 42, 0.26), transparent 52%),
-            linear-gradient(145deg, #09070F 0%, #130D1C 52%, #1A0D19 100%);
+            radial-gradient(1.2px 1.2px at 18% 22%, rgba(241, 243, 250, 0.24) 0%, transparent 100%),
+            radial-gradient(1px 1px at 64% 38%, rgba(200, 210, 248, 0.2) 0%, transparent 100%),
+            radial-gradient(1.2px 1.2px at 82% 76%, rgba(248, 198, 211, 0.16) 0%, transparent 100%),
+            radial-gradient(circle at 14% 12%, rgba(75, 92, 168, 0.24), transparent 46%),
+            radial-gradient(circle at 86% 18%, rgba(140, 27, 58, 0.2), transparent 48%),
+            radial-gradient(circle at 50% 92%, rgba(75, 92, 168, 0.16), transparent 52%),
+            linear-gradient(145deg, #12172B 0%, #171E36 52%, #1D1833 100%);
+        background-size: 260px 260px, 340px 340px, 210px 210px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+        background-repeat: repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
     }
 
     h1, h2, h3, .font-display {
@@ -90,7 +96,7 @@ html.dark {
 }
 
 html.dark ::-webkit-scrollbar-track {
-    background: #100D18;
+    background: #151B30;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -99,7 +105,7 @@ html.dark ::-webkit-scrollbar-track {
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-    background: #332B47;
+    background: #36416B;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -121,8 +127,9 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 html.dark .opstik-card {
-    background: linear-gradient(160deg, rgba(24, 19, 36, 0.95) 0%, rgba(17, 13, 26, 0.97) 100%);
-    box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.74);
+    background: linear-gradient(160deg, rgba(27, 33, 56, 0.96) 0%, rgba(23, 28, 49, 0.98) 100%);
+    border-color: #2F385C;
+    box-shadow: 0 18px 42px -20px rgba(7, 10, 24, 0.62);
 }
 
 /* Touch-Friendly Inputs */
@@ -140,18 +147,18 @@ html.dark .opstik-card {
 }
 
 html.dark .opstik-input {
-    background-color: #1A1626;
-    border-color: #2E2740;
-    color: #F3EFF7;
+    background-color: #1E243D;
+    border-color: #36416B;
+    color: #F1F3FA;
 }
 
 html.dark .opstik-input::placeholder {
-    color: #7D7491;
+    color: #8D96B8;
 }
 
 html.dark .opstik-input option {
-    background-color: #14111D;
-    color: #F3EFF7;
+    background-color: #1B2138;
+    color: #F1F3FA;
 }
 
 select.opstik-input,
@@ -234,8 +241,13 @@ html.dark .opstik-input:focus {
 }
 
 html.dark .opstik-btn-obsidian {
-    background: linear-gradient(135deg, #261F36 0%, #191426 100%);
-    border-color: #3B3054;
+    background: linear-gradient(135deg, #252D4B 0%, #1B2138 100%);
+    border-color: #36416B;
+}
+
+html.dark .opstik-btn-obsidian:hover {
+    background: linear-gradient(135deg, #2D375B 0%, #212844 100%);
+    border-color: #4B5CA8;
 }
 
 .opstik-btn-outline {
@@ -263,15 +275,15 @@ html.dark .opstik-btn-obsidian {
 }
 
 html.dark .opstik-btn-outline {
-    background-color: #1A1626;
-    color: #EAE4F2;
-    border-color: #2E2740;
+    background-color: #212844;
+    color: #F1F3FA;
+    border-color: #36416B;
 }
 
 html.dark .opstik-btn-outline:hover {
-    background-color: #241E34;
+    background-color: #283154;
     border-color: #C43A5B;
-    color: #F9D5DF;
+    color: #F8C6D3;
 }
 
 /* Smooth Animated Pop-Up Modals */
@@ -289,6 +301,10 @@ html.dark .opstik-btn-outline:hover {
     visibility: hidden;
     pointer-events: none;
     transition: opacity 320ms var(--opstik-ease), visibility 320ms var(--opstik-ease), backdrop-filter 320ms var(--opstik-ease);
+}
+
+html.dark .opstik-modal {
+    background-color: rgba(10, 14, 30, 0.66);
 }
 
 .opstik-modal.is-open {
@@ -310,8 +326,9 @@ html.dark .opstik-btn-outline:hover {
 }
 
 html.dark .opstik-modal-panel {
-    background-color: #161321;
-    border-color: #2E2740;
+    background-color: #1B2138;
+    border-color: #2F385C;
+    box-shadow: 0 28px 65px -20px rgba(7, 10, 24, 0.68);
 }
 
 .opstik-modal-panel .opstik-input {
@@ -319,7 +336,7 @@ html.dark .opstik-modal-panel {
 }
 
 html.dark .opstik-modal-panel .opstik-input {
-    background-color: #1F1A2E;
+    background-color: #212844;
 }
 
 .opstik-modal.is-open .opstik-modal-panel {
@@ -372,8 +389,8 @@ html.dark .opstik-modal-panel .opstik-input {
 }
 
 html.dark .opstik-fc .fc .fc-view-harness {
-    border-color: rgba(65, 52, 88, 0.65);
-    background: rgba(16, 12, 25, 0.72);
+    border-color: #2F385C;
+    background: #1B2138;
 }
 
 .opstik-fc .fc .fc-scrollgrid {
@@ -387,12 +404,12 @@ html.dark .opstik-fc .fc .fc-view-harness {
 }
 
 html.dark .opstik-fc .fc {
-    --fc-border-color: rgba(65, 52, 88, 0.45);
+    --fc-border-color: #2F385C;
     --fc-page-bg-color: transparent;
-    --fc-neutral-bg-color: rgba(27, 23, 40, 0.7);
-    --fc-today-bg-color: rgba(140, 27, 58, 0.18);
-    --fc-list-event-hover-bg-color: #1E192C;
-    color: #F3EFF7;
+    --fc-neutral-bg-color: #171C31;
+    --fc-today-bg-color: rgba(140, 27, 58, 0.2);
+    --fc-list-event-hover-bg-color: #262F50;
+    color: #F1F3FA;
 }
 
 .opstik-fc .fc .fc-toolbar-title {
@@ -427,9 +444,9 @@ html.dark .opstik-fc .fc {
 }
 
 html.dark .opstik-fc .fc .fc-button-primary {
-    background-color: #1A1626;
-    border-color: #2E2740;
-    color: #EAE4F2;
+    background-color: #212844;
+    border-color: #36416B;
+    color: #F1F3FA;
 }
 
 .opstik-fc .fc .fc-button-primary:hover {
@@ -439,7 +456,7 @@ html.dark .opstik-fc .fc .fc-button-primary {
 }
 
 html.dark .opstik-fc .fc .fc-button-primary:hover {
-    background-color: #251F36;
+    background-color: #283154;
     border-color: #C43A5B;
     color: #FFFFFF;
 }
@@ -457,16 +474,20 @@ html.dark .opstik-fc .fc .fc-button-primary:hover {
 }
 
 html.dark .opstik-fc .fc .fc-col-header-cell {
-    background: linear-gradient(135deg, #1E172E 0%, #2E152B 100%);
+    background: linear-gradient(135deg, #1C233D 0%, #2E1B36 100%);
 }
 
 .opstik-fc .fc .fc-col-header-cell-cushion {
-    color: #F3EFF7;
+    color: #F1F3FA;
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     text-decoration: none;
+}
+
+html.dark .opstik-fc .fc .fc-daygrid-day {
+    background-color: #171C31;
 }
 
 .opstik-fc .fc .fc-daygrid-day-frame {
@@ -481,7 +502,7 @@ html.dark .opstik-fc .fc .fc-col-header-cell {
 }
 
 html.dark .opstik-fc .fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
-    background-color: rgba(196, 58, 91, 0.12);
+    background-color: #262F50;
 }
 
 .opstik-fc .fc .fc-daygrid-day-number {
@@ -517,6 +538,27 @@ html.dark .opstik-fc .fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
     transform: translateY(-1px);
 }
 
+.opstik-fc .fc .opstik-fc-agenda,
+.opstik-fc .fc .opstik-fc-agenda .fc-event-main {
+    background-color: #8C1B3A !important;
+    border-color: #6B0F1A !important;
+    color: #FFFFFF !important;
+}
+
+.opstik-fc .fc .opstik-fc-team,
+.opstik-fc .fc .opstik-fc-team .fc-event-main {
+    background-color: #1E293B !important;
+    border-color: #0F172A !important;
+    color: #FFFFFF !important;
+}
+
+.opstik-fc .fc .opstik-fc-private,
+.opstik-fc .fc .opstik-fc-private .fc-event-main {
+    background-color: #DE672F !important;
+    border-color: #B84F1E !important;
+    color: #FFFFFF !important;
+}
+
 .opstik-fc .fc .fc-daygrid-day.opstik-day-selected {
     background-color: transparent !important;
 }
@@ -534,12 +576,155 @@ html.dark .opstik-fc .fc .fc-daygrid-day.opstik-day-selected .fc-daygrid-day-fra
 html.dark .opstik-fc .fc .fc-scrollgrid,
 html.dark .opstik-fc .fc td,
 html.dark .opstik-fc .fc th {
-    border-color: #272136;
+    border-color: #2F385C;
 }
 
 html.dark .opstik-fc .fc .fc-timegrid-axis-cushion,
 html.dark .opstik-fc .fc .fc-timegrid-slot-label-cushion {
-    color: #A69FB5;
+    color: #B0B8D4;
+}
+
+/* Flatpickr Planetarium Maroon Light & Dark Theme */
+.flatpickr-calendar {
+    font-family: var(--font-sans);
+    border-radius: 1rem;
+    border: 1px solid var(--opstik-hairline);
+    background: var(--opstik-surface);
+    color: var(--opstik-text);
+    box-shadow: 0 22px 48px -16px rgba(20, 16, 26, 0.28);
+    overflow: hidden;
+    z-index: 90 !important;
+}
+
+html.dark .flatpickr-calendar {
+    background: #1B2138;
+    border-color: #2F385C;
+    color: #F1F3FA;
+    box-shadow: 0 24px 52px -16px rgba(7, 10, 24, 0.72);
+}
+
+.flatpickr-calendar.arrowTop::before,
+.flatpickr-calendar.arrowTop::after,
+.flatpickr-calendar.arrowBottom::before,
+.flatpickr-calendar.arrowBottom::after {
+    display: none;
+}
+
+.flatpickr-months {
+    background: linear-gradient(135deg, #6B0F1A 0%, #8C1B3A 60%, #420B21 100%);
+    padding: 0.35rem 0.25rem;
+}
+
+.flatpickr-months .flatpickr-month,
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+    color: #FFFFFF;
+    fill: #FFFFFF;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+    fill: #F8C6D3;
+}
+
+.flatpickr-current-month {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+    background-color: #FFFFFF;
+    color: #14101A;
+}
+
+html.dark .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+    background-color: #1B2138;
+    color: #F1F3FA;
+}
+
+.flatpickr-weekdays {
+    background: #420B21;
+    padding: 0.25rem 0;
+}
+
+span.flatpickr-weekday {
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.flatpickr-days {
+    border: none;
+}
+
+html.dark .flatpickr-days {
+    background: #171C31;
+    border-top: 1px solid #2F385C;
+}
+
+.dayContainer {
+    padding: 0.35rem;
+}
+
+.flatpickr-day {
+    color: var(--opstik-text);
+    border-radius: 0.6rem;
+    border-color: transparent;
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: background-color 200ms var(--opstik-ease), color 200ms var(--opstik-ease), border-color 200ms var(--opstik-ease);
+}
+
+.flatpickr-day:hover,
+.flatpickr-day:focus {
+    background: var(--opstik-maroon-soft);
+    border-color: rgba(140, 27, 58, 0.28);
+    color: #6B0F1A;
+}
+
+html.dark .flatpickr-day:hover,
+html.dark .flatpickr-day:focus {
+    background: #262F50;
+    border-color: #36416B;
+    color: #FFFFFF;
+}
+
+.flatpickr-day.today {
+    border-color: #8C1B3A;
+    color: #8C1B3A;
+    font-weight: 700;
+}
+
+html.dark .flatpickr-day.today {
+    border-color: #C43A5B;
+    color: #F8C6D3;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange,
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange:hover,
+.flatpickr-day.endRange:hover {
+    background: linear-gradient(135deg, #6B0F1A 0%, #8C1B3A 65%, #420B21 100%);
+    border-color: #8C1B3A;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay,
+.flatpickr-day.flatpickr-disabled {
+    color: var(--opstik-text-muted);
+    opacity: 0.45;
 }
 
 @media print {

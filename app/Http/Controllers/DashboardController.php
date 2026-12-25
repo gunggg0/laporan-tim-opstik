@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Laporan;
+use App\Services\MasterDataService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -56,9 +57,10 @@ class DashboardController extends Controller
 
         // 2. Jenis Pekerjaan horizontal bar chart (merge legacy & canonical casing)
         $canonicalJenis = [];
-        foreach (config('opstik.jenis_pekerjaan', []) as $jp) {
+        foreach (MasterDataService::options('jenis_pekerjaan') as $jp) {
             $canonicalJenis[mb_strtolower(trim((string) $jp))] = (string) $jp;
         }
+        $canonicalJenis['support jaringan(hanya pasang jaringan)'] = 'Supporting Jaringan dan Perangkat TIK';
         $jenisCounts = [];
         foreach ($filteredReports as $row) {
             $items = is_array($row->jenis_pekerjaan) ? $row->jenis_pekerjaan : [];
@@ -128,8 +130,8 @@ class DashboardController extends Controller
             ],
             'kpis' => $kpis,
             'charts' => $charts,
-            'lokasiOptions' => config('opstik.lokasi', []),
-            'jenisRhkOptions' => config('opstik.jenis_rhk', []),
+            'lokasiOptions' => MasterDataService::options('lokasi'),
+            'jenisRhkOptions' => MasterDataService::options('jenis_rhk'),
             'bulanOptions' => $bulanMap,
             'tahunOptions' => range($currentYear, $currentYear - 5),
         ]);

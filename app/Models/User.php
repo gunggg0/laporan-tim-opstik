@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -65,6 +66,36 @@ class User extends Authenticatable
         return $this->hasMany(ActivityLog::class);
     }
 
+    public function finSetting(): HasOne
+    {
+        return $this->hasOne(FinSetting::class);
+    }
+
+    public function finAccounts(): HasMany
+    {
+        return $this->hasMany(FinAccount::class);
+    }
+
+    public function finTransactions(): HasMany
+    {
+        return $this->hasMany(FinTransaction::class);
+    }
+
+    public function finAssets(): HasMany
+    {
+        return $this->hasMany(FinAsset::class);
+    }
+
+    public function finLiabilities(): HasMany
+    {
+        return $this->hasMany(FinLiability::class);
+    }
+
+    public function finSnapshots(): HasMany
+    {
+        return $this->hasMany(FinSnapshot::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
@@ -77,22 +108,22 @@ class User extends Authenticatable
 
     public function isAnggota(): bool
     {
-        return $this->role === 'anggota';
+        return in_array($this->role, ['anggota', 'member'], true);
     }
 
     public function canManageTeamReports(): bool
     {
-        return in_array($this->role, ['admin', 'anggota'], true);
+        return in_array($this->role, ['admin', 'anggota', 'member'], true);
     }
 
     public function canManageAgendas(): bool
     {
-        return in_array($this->role, ['admin', 'pimpinan', 'guest'], true);
+        return in_array($this->role, ['admin', 'pimpinan', 'guest', 'anggota', 'member'], true);
     }
 
     public function canViewDashboard(): bool
     {
-        return in_array($this->role, ['admin', 'pimpinan', 'guest'], true);
+        return in_array($this->role, ['admin', 'pimpinan', 'guest', 'anggota', 'member'], true);
     }
 
     public function displayName(): string

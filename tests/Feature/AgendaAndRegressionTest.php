@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Agenda;
 use App\Models\Laporan;
 use App\Models\User;
@@ -91,7 +92,7 @@ class AgendaAndRegressionTest extends TestCase
         $this->assertSame('2026-09-16', $laporanEvent['end']);
     }
 
-    public function test_agenda_crud_works_for_admin_and_pimpinan_and_rejects_anggota_with_403(): void
+    public function test_agenda_crud_works_for_admin_pimpinan_and_member(): void
     {
         Storage::fake('public');
 
@@ -99,12 +100,22 @@ class AgendaAndRegressionTest extends TestCase
         $pimpinan = User::factory()->pimpinan()->create();
         $anggota = User::factory()->anggota()->create();
 
-        $this->actingAs($anggota)
+        $memberAgendaRes = $this->actingAs($anggota)
             ->postJson('/kalender/agendas', [
-                'title' => 'Tidak Boleh Dibuat Anggota',
+                'title' => 'Agenda Dibuat Member',
                 'tanggal_mulai' => '2026-10-05',
+                'start_time' => '08:00',
+                'end_time' => '09:30',
             ])
-            ->assertForbidden();
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $memberAgendaId = $memberAgendaRes->json('agenda.id');
+
+        $this->actingAs($anggota)
+            ->deleteJson("/kalender/agendas/{$memberAgendaId}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
 
         $evidence = UploadedFile::fake()->create('agenda_foto.jpg', 5000, 'image/jpeg');
 
@@ -137,10 +148,6 @@ class AgendaAndRegressionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('agenda.start_time', '09:00')
             ->assertJsonPath('agenda.end_time', '11:30');
-
-        $this->actingAs($anggota)
-            ->deleteJson("/kalender/agendas/{$agendaId}")
-            ->assertForbidden();
 
         // Pimpinan can update and delete agenda
         $this->actingAs($pimpinan)
@@ -257,5 +264,54 @@ class AgendaAndRegressionTest extends TestCase
             ->get("/laporan/preview?id={$legacyId}")
             ->assertOk()
             ->assertSee('uploads/20250707_095539.jpg');
+    }
+
+    public function test_activity_logs_keep_older_history_and_calendar_uses_root_relative_urls_across_port_or_domain_changes(): void
+    {
+        $user = User::factory()->anggota()->create();
+
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'username' => $user->username,
+            'aktivitas' => 'Aktivitas Lama 45 Hari Lalu',
+            'laporan_id' => null,
+            'is_private' => false,
+            'created_at' => now()->subDays(45),
+        ]);
+
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'username' => $user->username,
+            'aktivitas' => 'Aktivitas Terbaru Hari Ini',
+            'laporan_id' => null,
+            'is_private' => false,
+            'created_at' => now(),
+        ]);
+
+        $logsRes = $this->actingAs($user)
+            ->getJson('/logs')
+            ->assertOk()
+            ->json('logs');
+
+        $activities = collect($logsRes)->pluck('aktivitas')->all();
+        $this->assertContains('Aktivitas Terbaru Hari Ini', $activities);
+        $this->assertContains('Aktivitas Lama 45 Hari Lalu', $activities);
+
+        $calendarHtml = $this->actingAs($user)
+            ->withServerVariables([
+                'HTTP_HOST' => '192.168.40.104:3000',
+                'HTTP_X_FORWARDED_HOST' => 'lto.perpusnas.go.id',
+                'HTTP_X_FORWARDED_PROTO' => 'https',
+                'HTTP_X_FORWARDED_PORT' => '443',
+            ])
+            ->get('/kalender')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('const summaryUrl = "\/kalender\/summary";', $calendarHtml);
+        $this->assertStringContainsString('const eventsUrl = "\/kalender\/events";', $calendarHtml);
+        $this->assertStringContainsString('fetch("\/logs"', $calendarHtml);
+        $this->assertStringNotContainsString('http:\/\/192.168.40.104:3000\/kalender\/events', $calendarHtml);
+        $this->assertStringNotContainsString('http:\/\/192.168.40.104\/logs', $calendarHtml);
     }
 }

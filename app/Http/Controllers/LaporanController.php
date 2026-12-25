@@ -7,16 +7,21 @@ use App\Http\Requests\UpdateLaporanRequest;
 use App\Models\ActivityLog;
 use App\Models\Laporan;
 use App\Models\User;
+use App\Services\GoogleDriveMediaService;
+use App\Services\MasterDataService;
 use App\Services\ReportUploadService;
 use App\Services\WordExportService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class LaporanController extends Controller
 {
@@ -52,8 +57,8 @@ class LaporanController extends Controller
                 'sort_by' => (string) $request->input('sort_by', 'tanggal_terbaru'),
                 'show' => (string) $request->input('show', ''),
             ],
-            'lokasiOptions' => config('opstik.lokasi', []),
-            'jenisRhkOptions' => config('opstik.jenis_rhk', []),
+            'lokasiOptions' => MasterDataService::options('lokasi'),
+            'jenisRhkOptions' => MasterDataService::options('jenis_rhk'),
             'bulanOptions' => config('opstik.bulan', []),
             'tahunOptions' => range($currentYear, $currentYear - 5),
         ]);
@@ -73,23 +78,72 @@ class LaporanController extends Controller
 
         return view('laporan.create', [
             'laporan' => $laporan,
-            'lokasiOptions' => config('opstik.lokasi', []),
-            'jenisRhkOptions' => config('opstik.jenis_rhk', []),
-            'jenisPekerjaanOptions' => config('opstik.jenis_pekerjaan', []),
-            'timOptions' => config('opstik.tim', []),
+            'lokasiOptions' => MasterDataService::options('lokasi'),
+            'jenisRhkOptions' => MasterDataService::options('jenis_rhk'),
+            'jenisPekerjaanOptions' => MasterDataService::options('jenis_pekerjaan'),
+            'timOptions' => MasterDataService::options('tim'),
         ]);
     }
 
-    public function store(StoreLaporanRequest $request, ReportUploadService $uploader): RedirectResponse
+    public function duplicate(Laporan $laporan): View
+    {
+        $this->authorize('create', Laporan::class);
+        $this->authorize('view', $laporan);
+
+        $today = now()->toDateString();
+
+        $duplicate = new Laporan([
+            'visibility' => $laporan->visibility,
+            'nama_pekerjaan' => $laporan->nama_pekerjaan,
+            'tanggal_mulai' => $today,
+            'tanggal_selesai' => $today,
+            'lokasi' => $laporan->lokasi,
+            'lokasi_detail' => $laporan->lokasi_detail,
+            'pic' => $laporan->pic,
+            'jenis_rhk' => $laporan->jenis_rhk,
+            'jenis_pekerjaan' => is_array($laporan->jenis_pekerjaan) ? $laporan->jenis_pekerjaan : [],
+            'uraian' => $laporan->uraian,
+            'tim' => is_array($laporan->tim) ? $laporan->tim : [],
+            'evidence' => [],
+            'bukti_permintaan' => null,
+        ]);
+
+        return view('laporan.create', [
+            'laporan' => $duplicate,
+            'lokasiOptions' => MasterDataService::options('lokasi'),
+            'jenisRhkOptions' => MasterDataService::options('jenis_rhk'),
+            'jenisPekerjaanOptions' => MasterDataService::options('jenis_pekerjaan'),
+            'timOptions' => MasterDataService::options('tim'),
+            'isDuplicate' => true,
+            'duplicateSourceTitle' => $laporan->nama_pekerjaan,
+        ]);
+    }
+
+    public function store(StoreLaporanRequest $request, ReportUploadService $uploader, GoogleDriveMediaService $drive): RedirectResponse
     {
         $user = $request->user();
         $validated = $request->validated();
 
-        $evidencePaths = $uploader->storeEvidence(
+        $gdrivePaths = $this->resolveSessionGdrivePaths($request, $validated['gdrive_evidence_paths'] ?? [], $uploader);
+        $gdriveUrl = trim((string) ($validated['gdrive_evidence_url'] ?? ''));
+
+        if ($gdriveUrl !== '' && $gdrivePaths === []) {
+            try {
+                $gdrivePaths = $drive->fetchImagesFromUrl($gdriveUrl, $validated['tanggal_mulai']);
+            } catch (Throwable $e) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['gdrive_evidence_url' => $e->getMessage()]);
+            }
+        }
+
+        $uploadedEvidence = $uploader->storeEvidence(
             $request->file('evidence', []),
             $validated['tanggal_mulai'],
             'evidence'
         );
+
+        $evidencePaths = array_values(array_unique(array_merge($uploadedEvidence, $gdrivePaths)));
 
         $buktiPath = null;
         if ($request->hasFile('bukti_permintaan')) {
@@ -119,6 +173,8 @@ class LaporanController extends Controller
             'bukti_permintaan' => $buktiPath,
         ]);
 
+        $this->consumeSessionGdrivePaths($request, $gdrivePaths);
+
         $scopeLabel = $laporan->isPrivate() ? ' (Private)' : '';
         ActivityLog::record(
             $user,
@@ -129,7 +185,7 @@ class LaporanController extends Controller
 
         return redirect()
             ->route('laporan.index')
-            ->with('success', 'Laporan berhasil disimpan.');
+            ->with('success', 'Sip, laporan udah kesimpen nih!');
     }
 
     public function edit(Laporan $laporan): View
@@ -138,17 +194,30 @@ class LaporanController extends Controller
 
         return view('laporan.edit', [
             'laporan' => $laporan,
-            'lokasiOptions' => config('opstik.lokasi', []),
-            'jenisRhkOptions' => config('opstik.jenis_rhk', []),
-            'jenisPekerjaanOptions' => config('opstik.jenis_pekerjaan', []),
-            'timOptions' => config('opstik.tim', []),
+            'lokasiOptions' => MasterDataService::options('lokasi'),
+            'jenisRhkOptions' => MasterDataService::options('jenis_rhk'),
+            'jenisPekerjaanOptions' => MasterDataService::options('jenis_pekerjaan'),
+            'timOptions' => MasterDataService::options('tim'),
         ]);
     }
 
-    public function update(UpdateLaporanRequest $request, Laporan $laporan, ReportUploadService $uploader): RedirectResponse
+    public function update(UpdateLaporanRequest $request, Laporan $laporan, ReportUploadService $uploader, GoogleDriveMediaService $drive): RedirectResponse
     {
         $user = $request->user();
         $validated = $request->validated();
+
+        $gdrivePaths = $this->resolveSessionGdrivePaths($request, $validated['gdrive_evidence_paths'] ?? [], $uploader);
+        $gdriveUrl = trim((string) ($validated['gdrive_evidence_url'] ?? ''));
+
+        if ($gdriveUrl !== '' && $gdrivePaths === []) {
+            try {
+                $gdrivePaths = $drive->fetchImagesFromUrl($gdriveUrl, $validated['tanggal_mulai']);
+            } catch (Throwable $e) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['gdrive_evidence_url' => $e->getMessage()]);
+            }
+        }
 
         $existingEvidence = $uploader->normalizePaths($laporan->evidence ?? []);
 
@@ -168,7 +237,7 @@ class LaporanController extends Controller
             'evidence'
         );
 
-        $mergedEvidence = array_values(array_unique(array_merge($currentEvidence, $newEvidence)));
+        $mergedEvidence = array_values(array_unique(array_merge($currentEvidence, $newEvidence, $gdrivePaths)));
 
         $buktiPath = $laporan->bukti_permintaan;
         if ($request->boolean('remove_bukti_permintaan') && ! $request->hasFile('bukti_permintaan')) {
@@ -201,6 +270,8 @@ class LaporanController extends Controller
             'bukti_permintaan' => $buktiPath,
         ]);
 
+        $this->consumeSessionGdrivePaths($request, $gdrivePaths);
+
         $scopeLabel = $laporan->isPrivate() ? ' (Private)' : '';
         ActivityLog::record(
             $user,
@@ -211,7 +282,88 @@ class LaporanController extends Controller
 
         return redirect()
             ->route('laporan.index')
-            ->with('success', 'Laporan berhasil diperbarui.');
+            ->with('success', 'Sip, laporan udah ke-update nih!');
+    }
+
+    public function checkDuplicate(Request $request): JsonResponse
+    {
+        $this->authorize('create', Laporan::class);
+
+        $validated = $request->validate([
+            'nama_pekerjaan' => ['required', 'string', 'max:255'],
+            'tanggal_mulai' => ['required', 'date'],
+            'ignore_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $normalizedName = mb_strtolower(trim($validated['nama_pekerjaan']));
+        $targetDate = Carbon::parse($validated['tanggal_mulai'])->toDateString();
+        $ignoreId = isset($validated['ignore_id']) ? (int) $validated['ignore_id'] : null;
+
+        $query = Laporan::query()
+            ->visibleTo($request->user())
+            ->whereRaw('LOWER(TRIM(nama_pekerjaan)) = ?', [$normalizedName])
+            ->whereDate('tanggal_mulai', $targetDate);
+
+        if ($ignoreId !== null && $ignoreId > 0) {
+            $query->where('id', '!=', $ignoreId);
+        }
+
+        $exists = $query->exists();
+
+        return response()->json([
+            'duplicate' => $exists,
+            'message' => $exists
+                ? 'Kemungkinan duplikat laporan nich, soalnya udah ada yang sama laporannya'
+                : null,
+        ]);
+    }
+
+    public function fetchGdriveEvidence(Request $request, GoogleDriveMediaService $drive): JsonResponse
+    {
+        $this->authorize('create', Laporan::class);
+
+        $validated = $request->validate([
+            'url' => ['required', 'string', 'max:1000'],
+            'tanggal_mulai' => ['nullable', 'date'],
+        ]);
+
+        try {
+            $paths = $drive->fetchImagesFromUrl($validated['url'], $validated['tanggal_mulai'] ?? null);
+        } catch (Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => $e->getMessage() !== '' ? $e->getMessage() : 'Gagal mengambil foto dari Google Drive.',
+            ], 422);
+        }
+
+        if ($paths === []) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Tidak ada file gambar yang ditemukan di link Google Drive tersebut.',
+            ], 422);
+        }
+
+        $sessionPaths = $request->session()->get('gdrive_fetched_paths', []);
+        if (! is_array($sessionPaths)) {
+            $sessionPaths = [];
+        }
+        $mergedSessionPaths = array_values(array_unique(array_merge($sessionPaths, $paths)));
+        if (count($mergedSessionPaths) > 200) {
+            $mergedSessionPaths = array_slice($mergedSessionPaths, -200);
+        }
+        $request->session()->put('gdrive_fetched_paths', $mergedSessionPaths);
+
+        $files = array_map(static fn (string $path): array => [
+            'path' => $path,
+            'url' => ReportUploadService::resolvePublicUrl($path) ?? asset('storage/'.$path),
+            'name' => basename($path),
+        ], $paths);
+
+        return response()->json([
+            'ok' => true,
+            'files' => $files,
+            'count' => count($files),
+        ]);
     }
 
     public function destroy(Request $request, Laporan $laporan, ReportUploadService $uploader): JsonResponse|RedirectResponse
@@ -223,13 +375,13 @@ class LaporanController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Laporan berhasil dihapus.',
+                'message' => 'Oke, laporan udah dihapus ya.',
             ]);
         }
 
         return redirect()
             ->route('laporan.index')
-            ->with('success', 'Laporan berhasil dihapus.');
+            ->with('success', 'Oke, laporan udah dihapus ya.');
     }
 
     public function bulkDelete(Request $request, ReportUploadService $uploader): JsonResponse|RedirectResponse
@@ -238,10 +390,10 @@ class LaporanController extends Controller
 
         if ($ids === []) {
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Pilih minimal satu laporan untuk dihapus.'], 422);
+                return response()->json(['message' => 'Pilih minimal satu laporan dulu yuk buat dihapus.'], 422);
             }
 
-            return back()->withErrors(['ids' => 'Pilih minimal satu laporan untuk dihapus.']);
+            return back()->withErrors(['ids' => 'Pilih minimal satu laporan dulu yuk buat dihapus.']);
         }
 
         $laporans = Laporan::query()->whereIn('id', $ids)->get();
@@ -264,13 +416,13 @@ class LaporanController extends Controller
             return response()->json([
                 'success' => true,
                 'deleted' => count($laporans),
-                'message' => count($laporans).' laporan berhasil dihapus.',
+                'message' => 'Sip, '.count($laporans).' laporan udah dihapus ya.',
             ]);
         }
 
         return redirect()
             ->route('laporan.index')
-            ->with('success', count($laporans).' laporan berhasil dihapus.');
+            ->with('success', 'Sip, '.count($laporans).' laporan udah dihapus ya.');
     }
 
     public function preview(Request $request): View|RedirectResponse
@@ -280,7 +432,7 @@ class LaporanController extends Controller
         if ($ids === []) {
             return redirect()
                 ->route('laporan.index')
-                ->withErrors(['ids' => 'Pilih minimal satu laporan untuk preview.']);
+                ->withErrors(['ids' => 'Pilih minimal satu laporan dulu ya biar bisa di-preview.']);
         }
 
         $laporans = $this->loadAuthorizedOrderedReports($ids, 'view');
@@ -305,7 +457,7 @@ class LaporanController extends Controller
         } else {
             $requestedVisibility = (string) $request->input('visibility', 'all');
             if ($user->isPimpinan() && $requestedVisibility !== 'private') {
-                abort(403, 'Pimpinan tidak memiliki akses untuk mengunduh laporan tim.');
+                abort(403, 'Maaf ya, Pimpinan belum punya akses buat download laporan tim nih.');
             }
 
             $query = Laporan::query()->visibleTo($user);
@@ -372,7 +524,7 @@ class LaporanController extends Controller
         $laporans = $query
             ->orderByDesc('tanggal_mulai')
             ->orderByDesc('id')
-            ->paginate(12)
+            ->paginate(10)
             ->withQueryString();
 
         return view('laporan.history', [
@@ -393,19 +545,23 @@ class LaporanController extends Controller
     {
         $logs = ActivityLog::query()
             ->visibleTo($request->user())
-            ->recentDays(7)
-            ->limit(100)
+            ->latestHistory()
+            ->limit(200)
             ->get()
-            ->map(fn (ActivityLog $log): array => [
-                'id' => $log->id,
-                'username' => $log->username,
-                'aktivitas' => $log->aktivitas,
-                'laporan_id' => $log->laporan_id,
-                'is_private' => (bool) $log->is_private,
-                'tgl' => $log->created_at?->format('d-m-Y') ?? '',
-                'waktu' => $log->created_at?->format('d-m-Y H:i') ?? '',
-                'created_at' => $log->created_at?->toIso8601String(),
-            ]);
+            ->map(function (ActivityLog $log): array {
+                $timestamp = $log->effectiveTimestamp();
+
+                return [
+                    'id' => $log->id,
+                    'username' => $log->username,
+                    'aktivitas' => $log->aktivitas,
+                    'laporan_id' => $log->laporan_id,
+                    'is_private' => (bool) $log->is_private,
+                    'tgl' => $timestamp?->format('d-m-Y') ?? '',
+                    'waktu' => $timestamp?->format('d-m-Y H:i') ?? '',
+                    'created_at' => $timestamp?->toIso8601String(),
+                ];
+            });
 
         return response()->json([
             'logs' => $logs,
@@ -540,6 +696,60 @@ class LaporanController extends Controller
         $orderMap = array_flip($ids);
 
         return $records->sortBy(fn (Laporan $item): int => $orderMap[$item->id] ?? PHP_INT_MAX)->values();
+    }
+
+    /**
+     * Resolve and verify GDrive-fetched evidence paths against the user's session and public disk.
+     *
+     * @param  array<int, mixed>  $rawPaths
+     * @return list<string>
+     */
+    private function resolveSessionGdrivePaths(Request $request, array $rawPaths, ReportUploadService $uploader): array
+    {
+        $sessionPaths = $request->hasSession() ? $request->session()->get('gdrive_fetched_paths', []) : [];
+        if (! is_array($sessionPaths) || $sessionPaths === []) {
+            return [];
+        }
+
+        $allowedSet = array_flip(array_filter($sessionPaths, static fn (mixed $p): bool => is_string($p) && str_starts_with($p, 'evidence/')));
+        $verified = [];
+
+        foreach ($uploader->normalizePaths($rawPaths) as $path) {
+            if (
+                str_starts_with($path, 'evidence/')
+                && ! str_contains($path, '..')
+                && isset($allowedSet[$path])
+                && Storage::disk(ReportUploadService::DISK)->exists($path)
+            ) {
+                $verified[] = $path;
+            }
+        }
+
+        return array_values(array_unique($verified));
+    }
+
+    /**
+     * Remove consumed GDrive-fetched paths from the user's session after report save.
+     *
+     * @param  list<string>  $usedPaths
+     */
+    private function consumeSessionGdrivePaths(Request $request, array $usedPaths): void
+    {
+        if (! $request->hasSession() || $usedPaths === []) {
+            return;
+        }
+
+        $sessionPaths = $request->session()->get('gdrive_fetched_paths', []);
+        if (! is_array($sessionPaths) || $sessionPaths === []) {
+            return;
+        }
+
+        $remaining = array_values(array_diff($sessionPaths, $usedPaths));
+        if ($remaining === []) {
+            $request->session()->forget('gdrive_fetched_paths');
+        } else {
+            $request->session()->put('gdrive_fetched_paths', $remaining);
+        }
     }
 
     private function deleteLaporanWithFiles(Laporan $laporan, User $user, ReportUploadService $uploader): void

@@ -38,7 +38,7 @@ class AuthController extends Controller
         }
 
         if (! $authenticated) {
-            $message = 'Username atau password salah.';
+            $message = 'Username atau password-nya belum pas nih, cek lagi yuk!';
 
             if ($request->expectsJson()) {
                 return response()->json([
@@ -53,6 +53,7 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->put('opstik_last_activity', now()->timestamp);
         $user = $request->user();
         $redirectUrl = session()->pull('url.intended', route('laporan.index'));
 
@@ -94,6 +95,7 @@ class AuthController extends Controller
 
         return response()->json([
             'authenticated' => $user !== null,
+            'timeout_minutes' => (int) config('session.lifetime', 60),
             'user' => $user ? [
                 'id' => $user->id,
                 'username' => $user->username,
@@ -117,7 +119,7 @@ class AuthController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Profil berhasil diperbarui.',
+                'message' => 'Sip, profil kamu udah ke-update nih!',
                 'user' => [
                     'id' => $user->id,
                     'username' => $user->username,
@@ -128,7 +130,7 @@ class AuthController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Profil berhasil diperbarui.');
+        return back()->with('success', 'Sip, profil kamu udah ke-update nih!');
     }
 
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse|RedirectResponse
@@ -141,10 +143,10 @@ class AuthController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Password berhasil diperbarui.',
+                'message' => 'Sip, password baru kamu udah kesimpen!',
             ]);
         }
 
-        return back()->with('success', 'Password berhasil diperbarui.');
+        return back()->with('success', 'Sip, password baru kamu udah kesimpen!');
     }
 }

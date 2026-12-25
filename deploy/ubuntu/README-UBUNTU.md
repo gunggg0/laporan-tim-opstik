@@ -189,6 +189,28 @@ sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d laporan-tik.domainanda.go.id
 ```
 
+### Jika Memakai Domain Reverse Proxy atau Mengganti Port Server
+
+Jika aplikasi diakses lewat domain (misal `http://lto.perpusnas.go.id` atau `https://lto.perpusnas.go.id`) yang meneruskan (*reverse proxy*) ke port internal (mis. `:3000` atau `:8080`), atau setelah mengganti port Nginx:
+
+1. Pastikan blok `proxy_pass` Nginx meneruskan header host asli beserta port & skema:
+   ```nginx
+   proxy_set_header Host $http_host;
+   proxy_set_header X-Real-IP $remote_addr;
+   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+   proxy_set_header X-Forwarded-Proto $scheme;
+   proxy_set_header X-Forwarded-Host $http_host;
+   proxy_set_header X-Forwarded-Port $server_port;
+   ```
+2. Sesuaikan `APP_URL` di `.env` agar cocok dengan URL aktif (misal `APP_URL=http://lto.perpusnas.go.id` atau `http://192.168.40.104:3000`) dan biarkan `SESSION_DOMAIN=null`.
+3. Bersihkan cache config/route/view setelah mengubah `.env` atau port:
+   ```bash
+   php artisan optimize:clear
+   php artisan config:cache
+   php artisan route:cache
+   php artisan view:cache
+   ```
+
 ---
 
 ## 6. Setup AI Lokal dengan Ollama (`qwen2.5:3b`)

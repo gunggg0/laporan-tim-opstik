@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Schema;
 
 class ActivityLog extends Model
 {
@@ -29,6 +31,7 @@ class ActivityLog extends Model
         return [
             'laporan_id' => 'integer',
             'is_private' => 'boolean',
+            'tanggal' => 'datetime',
             'created_at' => 'datetime',
         ];
     }
@@ -56,8 +59,33 @@ class ActivityLog extends Model
 
     public function scopeRecentDays(Builder $query, int $days = 7): Builder
     {
-        return $query->where('created_at', '>=', now()->subDays($days))
-            ->orderByDesc('created_at');
+        $cutoff = now()->subDays($days);
+
+        if (Schema::hasColumn($this->getTable(), 'tanggal')) {
+            return $query->whereRaw('COALESCE(created_at, tanggal) >= ?', [$cutoff])
+                ->orderByRaw('COALESCE(created_at, tanggal) DESC')
+                ->orderByDesc('id');
+        }
+
+        return $query->where('created_at', '>=', $cutoff)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
+    public function scopeLatestHistory(Builder $query): Builder
+    {
+        if (Schema::hasColumn($this->getTable(), 'tanggal')) {
+            return $query->orderByRaw('COALESCE(created_at, tanggal) DESC')
+                ->orderByDesc('id');
+        }
+
+        return $query->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
+    public function effectiveTimestamp(): ?CarbonInterface
+    {
+        return $this->created_at ?? $this->tanggal;
     }
 
     public static function record(?User $user, string $aktivitas, ?int $laporanId = null, bool $isPrivate = false): self

@@ -572,7 +572,7 @@ PROMPT;
             if (str_contains($jpLower, 'hybrid')) {
                 $scores['hybrid'] += 5;
             }
-            if (str_contains($jpLower, 'pasang jaringan')) {
+            if (str_contains($jpLower, 'pasang jaringan') || str_contains($jpLower, 'supporting jaringan')) {
                 $scores['network_install'] += 5;
             }
             if (str_contains($jpLower, 'relayout')) {

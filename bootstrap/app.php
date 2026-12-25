@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnforceSessionTimeout;
+use App\Http\Middleware\EnsureFinancePinVerified;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,8 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'session.timeout' => EnforceSessionTimeout::class,
+            'finance.pin' => EnsureFinancePinVerified::class,
         ]);
 
         $middleware->redirectGuestsTo(fn (Request $request): string => Route::has('login') ? route('login') : '/login');

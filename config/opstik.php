@@ -18,7 +18,7 @@ return [
         'Admin Zoom',
         'Admin Youtube',
         'Assesment dan Relayout Jaringan',
-        'Support jaringan(hanya pasang jaringan)',
+        'Supporting Jaringan dan Perangkat TIK',
         'Supporting Hybrid',
         'Troubleshooting Jaringan dan Perangkat TIK',
     ],
@@ -43,7 +43,7 @@ return [
     'role_labels' => [
         'admin' => 'Administrator',
         'pimpinan' => 'Pimpinan',
-        'anggota' => 'Anggota',
+        'anggota' => 'Member',
     ],
 
     'visibility' => [

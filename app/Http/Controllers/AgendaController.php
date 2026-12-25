@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreAgendaRequest;
 use App\Models\Agenda;
 use App\Models\Laporan;
+use App\Services\MasterDataService;
 use App\Services\ReportUploadService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -16,9 +17,9 @@ class AgendaController extends Controller
     public function index(Request $request): View
     {
         return view('agenda.index', [
-            'lokasiOptions' => config('opstik.lokasi', []),
-            'jenisRhkOptions' => config('opstik.jenis_rhk', []),
-            'timOptions' => config('opstik.tim', []),
+            'lokasiOptions' => MasterDataService::options('lokasi'),
+            'jenisRhkOptions' => MasterDataService::options('jenis_rhk'),
+            'timOptions' => MasterDataService::options('tim'),
             'timeSlots' => config('opstik.time_slots', []),
             'canManageAgendas' => $request->user()->canManageAgendas(),
         ]);
@@ -72,6 +73,10 @@ class AgendaController extends Controller
                 'start' => $agenda->tanggal_mulai->toDateString(),
                 'end' => $endDate,
                 'allDay' => true,
+                'backgroundColor' => '#8C1B3A',
+                'borderColor' => '#6B0F1A',
+                'textColor' => '#FFFFFF',
+                'classNames' => ['opstik-fc-agenda'],
                 'time' => $agenda->perkiraan_waktu ?: '00:00 - 00:00',
                 'lokasi' => $agenda->fullLocation(),
                 'uraian' => $agenda->uraian ?? '',
@@ -81,6 +86,7 @@ class AgendaController extends Controller
 
         $laporanEvents = $laporanQuery->orderBy('tanggal_mulai')->get()->map(function (Laporan $laporan): array {
             $endDate = ($laporan->tanggal_selesai ?? $laporan->tanggal_mulai)->copy()->addDay()->toDateString();
+            $isPrivate = $laporan->isPrivate();
 
             return [
                 'id' => 'laporan-'.$laporan->id,
@@ -91,11 +97,15 @@ class AgendaController extends Controller
                 'start' => $laporan->tanggal_mulai->toDateString(),
                 'end' => $endDate,
                 'allDay' => true,
-                'time' => $laporan->isPrivate() ? 'Private' : 'Tim Opstik',
+                'backgroundColor' => $isPrivate ? '#DE672F' : '#1E293B',
+                'borderColor' => $isPrivate ? '#B84F1E' : '#0F172A',
+                'textColor' => '#FFFFFF',
+                'classNames' => [$isPrivate ? 'opstik-fc-private' : 'opstik-fc-team'],
+                'time' => $isPrivate ? 'Private' : 'Tim Opstik',
                 'lokasi' => $laporan->fullLocation(),
                 'uraian' => $laporan->uraian ?? '',
                 'jenis_rhk' => $laporan->jenis_rhk,
-                'preview_url' => route('laporan.preview', ['id' => $laporan->id]),
+                'preview_url' => route('laporan.preview', ['id' => $laporan->id], false),
             ];
         });
 
@@ -158,7 +168,7 @@ class AgendaController extends Controller
                 'lokasi' => $laporan->fullLocation(),
                 'jenis_rhk' => $laporan->jenis_rhk,
                 'uraian' => $laporan->uraianLines(),
-                'preview_url' => route('laporan.preview', ['id' => $laporan->id]),
+                'preview_url' => route('laporan.preview', ['id' => $laporan->id], false),
             ]);
 
         $monthReports = Laporan::query()
